@@ -1,0 +1,324 @@
+[
+  {
+    "id": "Q01",
+    "question": "NAV-048 复核后的实际成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-048-actual-rate-record",
+    "answerable": true,
+    "expected_answer": "81%",
+    "evidence_ids": [
+      "ppo_navigation.md#2"
+    ]
+  },
+  {
+    "id": "Q02",
+    "question": "NAV-048 的目标成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-048-target-rate",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "Q03",
+    "question": "NAV-051 的实际成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-051-rate-and-attainment",
+    "answerable": true,
+    "expected_answer": "尚未统计",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q04",
+    "question": "NAV-051 的目标成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-051-rate-and-attainment",
+    "answerable": true,
+    "expected_answer": "85%",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q05",
+    "question": "NAV-048 用了什么型号的激光雷达？",
+    "split": "dev",
+    "group_id": "NAV-048-lidar-model",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  },
+  {
+    "id": "Q06",
+    "question": "NAV-048 用了什么算法？",
+    "split": "dev",
+    "group_id": "NAV-048-algorithm",
+    "answerable": true,
+    "expected_answer": "PPO",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "Q07",
+    "question": "NAV-048 最初登记的实际成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-048-actual-rate-record",
+    "answerable": true,
+    "expected_answer": "78%",
+    "evidence_ids": [
+      "ppo_navigation.md#2"
+    ]
+  },
+  {
+    "id": "Q08",
+    "question": "NAV-051 用了什么算法？",
+    "split": "dev",
+    "group_id": "NAV-051-algorithm",
+    "answerable": true,
+    "expected_answer": "SAC",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q09",
+    "question": "NAV-051 达到 85% 的目标了吗？",
+    "split": "dev",
+    "group_id": "NAV-051-rate-and-attainment",
+    "answerable": true,
+    "expected_answer": "无法判断，实际成功率尚未统计",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q10",
+    "question": "NAV-051 训练了多少步？",
+    "split": "dev",
+    "group_id": "NAV-051-training-steps",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  },
+  {
+    "id": "RW01",
+    "question": "NAV-048 原来计划达到多少比例？",
+    "split": "dev",
+    "group_id": "NAV-048-target-rate",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "RW02",
+    "question": "NAV-048 一开始定的达标线是多少？",
+    "split": "dev",
+    "group_id": "NAV-048-target-rate",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "D01",
+    "question": "NAV-071 用了什么控制策略？",
+    "split": "dev",
+    "group_id": "NAV-071-algorithm",
+    "answerable": true,
+    "expected_answer": "TD3",
+    "evidence_ids": [
+      "nav_071_report.md#1"
+    ]
+  },
+  {
+    "id": "D02",
+    "question": "NAV-071 的目标成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-071-target-rate",
+    "answerable": true,
+    "expected_answer": "88%",
+    "evidence_ids": [
+      "nav_071_report.md#1"
+    ]
+  },
+  {
+    "id": "D03",
+    "question": "NAV-071 本轮一共评测了多少条路线？",
+    "split": "dev",
+    "group_id": "NAV-071-evaluated-routes",
+    "answerable": true,
+    "expected_answer": "40 条",
+    "evidence_ids": [
+      "nav_071_report.md#2"
+    ]
+  },
+  {
+    "id": "D04",
+    "question": "NAV-071 复核后的实际成功率是多少？",
+    "split": "dev",
+    "group_id": "NAV-071-actual-rate",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "nav_071_report.md#2"
+    ]
+  },
+  {
+    "id": "D05",
+    "question": "NAV-071 达到了实验设置里的目标吗？比较目标值和实际值。",
+    "split": "dev",
+    "group_id": "NAV-071-rate-and-attainment",
+    "answerable": true,
+    "expected_answer": "达到了，实际成功率 90%，目标成功率 88%。",
+    "evidence_ids": [
+      "nav_071_report.md#1",
+      "nav_071_report.md#2"
+    ]
+  },
+  {
+    "id": "D06",
+    "question": "NAV-071 的失败路线中，最常见的失败原因是什么？",
+    "split": "dev",
+    "group_id": "NAV-071-failure-cause",
+    "answerable": true,
+    "expected_answer": "定位丢失，出现 3 次。",
+    "evidence_ids": [
+      "nav_071_report.md#3"
+    ]
+  },
+  {
+    "id": "D07",
+    "question": "NAV-071 复测计划中，每条路线限时多久？",
+    "split": "dev",
+    "group_id": "NAV-071-retest-time-limit",
+    "answerable": true,
+    "expected_answer": "60 秒",
+    "evidence_ids": [
+      "nav_071_report.md#4"
+    ]
+  },
+  {
+    "id": "D08",
+    "question": "NAV-071 使用的激光雷达型号是什么？",
+    "split": "dev",
+    "group_id": "NAV-071-lidar-model",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  },
+  {
+    "id": "H01",
+    "question": "NAV-072 的目标成功率是多少？",
+    "split": "holdout",
+    "group_id": "NAV-072-target-rate",
+    "answerable": true,
+    "expected_answer": "82%",
+    "evidence_ids": [
+      "nav_072_report.md#1"
+    ]
+  },
+  {
+    "id": "H02",
+    "question": "NAV-072 计划做到的通过比例是多少？",
+    "split": "holdout",
+    "group_id": "NAV-072-target-rate",
+    "answerable": true,
+    "expected_answer": "82%",
+    "evidence_ids": [
+      "nav_072_report.md#1"
+    ]
+  },
+  {
+    "id": "H03",
+    "question": "NAV-072 复核之后，以多少实际成功率为准？",
+    "split": "holdout",
+    "group_id": "NAV-072-actual-rate-record",
+    "answerable": true,
+    "expected_answer": "80%",
+    "evidence_ids": [
+      "nav_072_report.md#2"
+    ]
+  },
+  {
+    "id": "H04",
+    "question": "NAV-072 复核之前最早登记的成功率是多少？",
+    "split": "holdout",
+    "group_id": "NAV-072-actual-rate-record",
+    "answerable": true,
+    "expected_answer": "78%",
+    "evidence_ids": [
+      "nav_072_report.md#2"
+    ]
+  },
+  {
+    "id": "H05",
+    "question": "NAV-072 达到了报告里的目标吗？分别说出复核值和目标值。",
+    "split": "holdout",
+    "group_id": "NAV-072-rate-and-attainment",
+    "answerable": true,
+    "expected_answer": "未达到，复核后的实际成功率 80%，目标成功率 82%。",
+    "evidence_ids": [
+      "nav_072_report.md#1",
+      "nav_072_report.md#2"
+    ]
+  },
+  {
+    "id": "H06",
+    "question": "NAV-072 测试时的相机图像分辨率是多少？",
+    "split": "holdout",
+    "group_id": "NAV-072-camera-resolution",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  },
+  {
+    "id": "H07",
+    "question": "NAV-073 的全局规划和局部策略分别用了什么方法？",
+    "split": "holdout",
+    "group_id": "NAV-073-algorithm",
+    "answerable": true,
+    "expected_answer": "A* 全局规划与 PPO 局部策略。",
+    "evidence_ids": [
+      "nav_073_report.md#1"
+    ]
+  },
+  {
+    "id": "H08",
+    "question": "NAV-073 的实际成功率现在是多少？",
+    "split": "holdout",
+    "group_id": "NAV-073-actual-rate-status",
+    "answerable": true,
+    "expected_answer": "尚未统计",
+    "evidence_ids": [
+      "nav_073_report.md#2"
+    ]
+  },
+  {
+    "id": "H09",
+    "question": "NAV-073 计划评测多少条路线？",
+    "split": "holdout",
+    "group_id": "NAV-073-planned-routes",
+    "answerable": true,
+    "expected_answer": "24 条",
+    "evidence_ids": [
+      "nav_073_report.md#1"
+    ]
+  },
+  {
+    "id": "H10",
+    "question": "NAV-073 的平均单条路线耗时是多少？",
+    "split": "holdout",
+    "group_id": "NAV-073-average-duration",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  }
+]

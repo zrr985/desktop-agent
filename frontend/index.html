@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>桌面资料助手</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.7 "Microsoft YaHei", system-ui, sans-serif; color: #243633; background: #f6f6ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { border-bottom: 1px solid #d6dcd2; }
+    .bar, main { max-width: 780px; margin: auto; padding: 0 22px; }
+    .bar { display: flex; gap: 12px; align-items: center; min-height: 62px; font-weight: 650; }
+    .mark { width: 25px; height: 25px; border: 2px solid #1c6654; border-radius: 5px; box-shadow: inset 6px 0 #1c6654; }
+    main { padding-top: clamp(30px, 7vh, 80px); padding-bottom: 60px; }
+    h1 { font: bold clamp(32px, 6vw, 48px)/1.25 Georgia, "Songti SC", SimSun, serif; margin: 0; }
+    .intro { margin: 12px 0 24px; color: #54675e; }
+    form, #result { padding: clamp(16px, 4vw, 28px); border: 1px solid #ccd5cb; border-radius: 14px; background: #fffefa; }
+    label, h2 { font-weight: 650; font-size: 18px; }
+    textarea { display: block; width: 100%; margin: 10px 0 14px; padding: 12px; resize: vertical; min-height: 90px; background: #fafbf7; border: 1px solid #aab8ac; border-radius: 7px; font: inherit; color: inherit; }
+    button { font: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid #297f6b; outline-offset: 3px; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+    #example { color: #306557; background: none; padding: 4px 0; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+    #send { color: white; background: #245e4e; border: 0; border-radius: 7px; padding: 8px 24px; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { color: #435c52; overflow-wrap: anywhere; }
+    #status.error { color: #932f24; }
+    h2 { margin: 0 0 8px; }
+    #answer, details p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+    details { border-top: 1px solid #d4dcd3; margin-top: 16px; padding-top: 12px; }
+    summary { cursor: pointer; color: #245e4e; overflow-wrap: anywhere; }
+    details p { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header><div class="bar"><span aria-hidden="true" class="mark"></span>桌面资料助手</div></header>
+  <main>
+    <h1>向资料提问</h1>
+    <p class="intro">查询样例文档、目录预览和实验报告。报告回答可以展开原文核对。</p>
+    <form id="ask">
+      <label for="question">你的问题</label>
+      <textarea id="question" name="question" placeholder="输入一个完整的问题，例如：DOC-001 有多大？" required></textarea>
+      <div class="actions">
+        <button type="button" id="example">填入实验报告示例</button>
+        <button type="submit" id="send">发送问题</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="result" hidden aria-labelledby="answer-title">
+      <h2 id="answer-title">回答</h2>
+      <p id="answer"></p>
+      <div id="sources"></div>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#ask');
+    const question = document.querySelector('#question');
+    const send = document.querySelector('#send');
+    const example = document.querySelector('#example');
+    const statusLine = document.querySelector('#status');
+    const result = document.querySelector('#result');
+    const sources = document.querySelector('#sources');
+
+    example.addEventListener('click', () => {
+      question.value = 'NAV-048 最初登记的实际成功率是多少？';
+      question.focus();
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const text = question.value.trim();
+      if (!text || send.disabled) {
+        if (!text) {
+          question.value = '';
+          question.reportValidity();
+        }
+        return;
+      }
+      send.disabled = example.disabled = question.readOnly = true;
+      result.hidden = true;
+      sources.replaceChildren();
+      statusLine.className = '';
+      statusLine.textContent = '正在查询…';
+      try {
+        const response = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: text })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          const detail = typeof data.detail === 'string' ? data.detail : '请求失败';
+          throw new Error(detail + '（HTTP ' + response.status + '）');
+        }
+        document.querySelector('#answer').textContent = data.answer;
+        for (const tool of data.tool_results) {
+          for (const chunk of tool.evidence ?? []) {
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            const body = document.createElement('p');
+            summary.textContent = '候选原文 · ' + chunk.chunk_id;
+            body.textContent = chunk.text;
+            details.append(summary, body);
+            sources.append(details);
+          }
+        }
+        result.hidden = false;
+        statusLine.textContent = '查询完成';
+      } catch (error) {
+        statusLine.className = 'error';
+        const message = error instanceof TypeError ? '无法连接本地服务' : error.message;
+        statusLine.textContent = message + '。请检查后重新发送。';
+      } finally {
+        send.disabled = example.disabled = question.readOnly = false;
+      }
+    });
+  </script>
+</body>
+</html>

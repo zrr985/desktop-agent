@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="872" viewBox="0 0 1200 872" role="img" aria-labelledby="title desc">
+<title id="title">桌面 Agent 的 LangGraph 状态图</title>
+<desc id="desc">开始后进入模型节点。有工具请求时执行工具，无待执行请求时结束。工具正常返回时回到模型节点，有错误时请求模型解释错误并结束。</desc>
+<style>text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; } .code { font-family: "Cascadia Mono", Consolas, monospace; }</style>
+<defs>
+<marker id="arrow-main" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0 0L10 3.5L0 7Z" fill="#2563eb"/></marker>
+<marker id="arrow-loop" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0 0L10 3.5L0 7Z" fill="#7c3aed"/></marker>
+<marker id="arrow-error" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0 0L10 3.5L0 7Z" fill="#dc2626"/></marker>
+</defs>
+<rect width="1200" height="872" fill="#ffffff"/>
+<text x="54" y="64" font-size="34" font-weight="700" text-anchor="start" fill="#111827">桌面 Agent 的 LangGraph 状态图</text>
+<text x="56" y="98" font-size="17" font-weight="400" text-anchor="start" fill="#475569">模型请求、本地工具执行与错误收尾</text>
+<text x="1144" y="97" font-size="15" font-weight="400" text-anchor="end" fill="#64748b" class="code">app/agent/graph.py</text>
+<path d="M56 116H1144" stroke="#e2e8f0"/>
+<path d="M500 176V209" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-main)"/>
+<path d="M500 289V300" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-main)"/>
+<path d="M500 398V442" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-main)"/>
+<path d="M500 522V541" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-main)"/>
+<path d="M632 349H1007Q1021 349 1021 363V694" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-main)"/>
+<path d="M368 590H164Q148 590 148 574V265Q148 249 164 249H350" fill="none" stroke="#7c3aed" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-loop)"/>
+<path d="M500 639V682" fill="none" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow-error)"/>
+<path d="M650 724H897" fill="none" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow-error)"/>
+<rect x="412" y="132" width="176" height="44" rx="22" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="500" y="160" font-size="19" font-weight="600" text-anchor="middle" fill="#111827">START   开始</text>
+<rect x="350" y="209" width="300" height="80" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="500" y="241" font-size="23" font-weight="700" text-anchor="middle" fill="#111827">请求千问</text>
+<text x="500" y="266" font-size="15" font-weight="400" text-anchor="middle" fill="#1d4ed8" class="code">model</text>
+<polygon points="500,300 632,349 500,398 368,349" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+<text x="500" y="346" font-size="19" font-weight="600" text-anchor="middle" fill="#111827">还有待执行工具？</text>
+<text x="500" y="368" font-size="13" font-weight="400" text-anchor="middle" fill="#9a3412" class="code">pending_calls</text>
+<rect x="350" y="442" width="300" height="80" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+<text x="500" y="474" font-size="22" font-weight="700" text-anchor="middle" fill="#111827">执行本地工具</text>
+<text x="500" y="499" font-size="15" font-weight="400" text-anchor="middle" fill="#166534" class="code">tools</text>
+<polygon points="500,541 632,590 500,639 368,590" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+<text x="500" y="587" font-size="19" font-weight="600" text-anchor="middle" fill="#111827">本批工具有错误？</text>
+<text x="500" y="609" font-size="13" font-weight="400" text-anchor="middle" fill="#9a3412" class="code">batch_has_error</text>
+<rect x="350" y="682" width="300" height="84" rx="12" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+<text x="500" y="715" font-size="21" font-weight="700" text-anchor="middle" fill="#111827">请千问解释错误</text>
+<text x="500" y="743" font-size="14" font-weight="400" text-anchor="middle" fill="#991b1b" class="code">tool_error · tool_choice=&quot;none&quot;</text>
+<rect x="897" y="694" width="248" height="60" rx="28" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1021" y="732" font-size="22" font-weight="700" text-anchor="middle" fill="#111827">END   结束</text>
+<text x="1021" y="785" font-size="16" font-weight="400" text-anchor="middle" fill="#475569">返回回答和工具结果</text>
+<text x="521" y="426" font-size="17" font-weight="600" text-anchor="start" fill="#1d4ed8">有</text>
+<text x="802" y="331" font-size="17" font-weight="400" text-anchor="middle" fill="#1d4ed8">没有待执行请求</text>
+<text x="170" y="570" font-size="17" font-weight="600" text-anchor="start" fill="#6d28d9">无错误</text>
+<text x="168" y="393" font-size="16" font-weight="400" text-anchor="start" fill="#6d28d9">工具结果已追加</text>
+<text x="168" y="418" font-size="16" font-weight="400" text-anchor="start" fill="#6d28d9">回到模型继续判断</text>
+<text x="521" y="667" font-size="17" font-weight="600" text-anchor="start" fill="#b91c1c">有错误</text>
+<path d="M56 807H1144" stroke="#e2e8f0"/>
+<path d="M56 839H90" fill="none" stroke="#2563eb" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-main)"/>
+<text x="101" y="845" font-size="15" font-weight="400" text-anchor="start" fill="#475569">正常路径</text>
+<path d="M206 839H240" fill="none" stroke="#7c3aed" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-loop)"/>
+<text x="251" y="845" font-size="15" font-weight="400" text-anchor="start" fill="#475569">工具回传</text>
+<path d="M356 839H390" fill="none" stroke="#dc2626" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-error)"/>
+<text x="401" y="845" font-size="15" font-weight="400" text-anchor="start" fill="#475569">错误收尾</text>
+<text x="1144" y="845" font-size="15" font-weight="400" text-anchor="end" fill="#475569">最多执行 3 批工具，达到上限后由模型收尾</text>
+</svg>

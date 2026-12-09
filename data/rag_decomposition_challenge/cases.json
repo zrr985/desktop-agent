@@ -1,0 +1,74 @@
+[
+  {
+    "id": "C01",
+    "question": "NAV-084 的目标成功率和实际成功率各是多少？",
+    "needs_comparison": true,
+    "answerable": true,
+    "expected_answer": "目标 86%，实际 83%。",
+    "evidence_ids": ["nav_084_corridor.md#1", "nav_084_corridor.md#2"]
+  },
+  {
+    "id": "C02",
+    "question": "NAV-084 这一轮离原定的达标线还差多少个百分点？",
+    "needs_comparison": true,
+    "answerable": true,
+    "expected_answer": "还差 3 个百分点，目标 86%，实际 83%。",
+    "evidence_ids": ["nav_084_corridor.md#1", "nav_084_corridor.md#2"]
+  },
+  {
+    "id": "C03",
+    "question": "NAV-084 报一下目标值和实测成功率，同时说有没有达标。",
+    "needs_comparison": true,
+    "answerable": true,
+    "expected_answer": "目标 86%，实际 83%，未达标。",
+    "evidence_ids": ["nav_084_corridor.md#1", "nav_084_corridor.md#2"]
+  },
+  {
+    "id": "C04",
+    "question": "NAV-085 以复核值为准，这轮是否达到计划标准？两项数字都列出来。",
+    "needs_comparison": true,
+    "answerable": true,
+    "expected_answer": "目标 80%，复核后实际 82%，已达标。",
+    "evidence_ids": ["nav_085_warehouse.md#1", "nav_085_warehouse.md#3"]
+  },
+  {
+    "id": "C05",
+    "question": "NAV-085 的目标值和实际值各是多少？按复核记录判断是否达标。",
+    "needs_comparison": true,
+    "answerable": true,
+    "expected_answer": "目标 80%，复核后实际 82%，已达标。",
+    "evidence_ids": ["nav_085_warehouse.md#1", "nav_085_warehouse.md#3"]
+  },
+  {
+    "id": "C06",
+    "question": "NAV-085 最后做到了预期吗？原本要达到的比例和最后确认的比例分别是多少？",
+    "needs_comparison": true,
+    "answerable": true,
+    "expected_answer": "目标 80%，最终确认 82%，已达到预期。",
+    "evidence_ids": ["nav_085_warehouse.md#1", "nav_085_warehouse.md#3"]
+  },
+  {
+    "id": "C07",
+    "question": "NAV-085 的目标成功率是多少？",
+    "needs_comparison": false,
+    "answerable": true,
+    "expected_answer": "80%。",
+    "evidence_ids": ["nav_085_warehouse.md#1"]
+  },
+  {
+    "id": "C08",
+    "question": "NAV-084 的目标值我已经知道了，只告诉我实际成功率。",
+    "needs_comparison": false,
+    "answerable": true,
+    "expected_answer": "83%。",
+    "evidence_ids": ["nav_084_corridor.md#2"]
+  },
+  {
+    "id": "C09",
+    "question": "NAV-085 使用的激光雷达具体型号是什么？",
+    "needs_comparison": false,
+    "answerable": false,
+    "expected_answer": "资料未提供。",
+    "evidence_ids": []
+  }
+]

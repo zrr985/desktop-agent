@@ -1,0 +1,25 @@
+[project]
+name = "desktop-agent"
+version = "0.1.0"
+description = "Read-only desktop preview and tool calling practice"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+model = [
+    "openai==3.46.0",
+]
+api = [
+    "fastapi==0.162.2",
+    "uvicorn==0.54.0",
+]
+graph = [
+    "langgraph==1.2.24",
+    "langgraph-checkpoint-sqlite==3.1.3",
+]
+langchain = [
+    "langchain==1.5.2",
+    "langchain-openai==1.8.5",
+]
+mcp = [
+    "mcp==1.30.0",
+]

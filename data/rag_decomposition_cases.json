@@ -1,0 +1,17 @@
+[
+  {
+    "id": "S02",
+    "question": "NAV-072 的目标成功率和复核后的实际成功率各是多少？",
+    "evidence_ids": ["nav_072_report.md#1", "nav_072_report.md#2"]
+  },
+  {
+    "id": "S03",
+    "question": "NAV-073 的达标线是多少，实际成功率有结果了吗？",
+    "evidence_ids": ["nav_073_report.md#1", "nav_073_report.md#2"]
+  },
+  {
+    "id": "S04",
+    "question": "NAV-051 的目标值和实际值分别是什么？",
+    "evidence_ids": ["sac_navigation.txt#1"]
+  }
+]

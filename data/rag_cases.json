@@ -1,0 +1,88 @@
+[
+  {
+    "id": "Q01",
+    "question": "NAV-048 复核后的实际成功率是多少？",
+    "answerable": true,
+    "expected_answer": "81%",
+    "evidence_ids": [
+      "ppo_navigation.md#2"
+    ]
+  },
+  {
+    "id": "Q02",
+    "question": "NAV-048 的目标成功率是多少？",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "Q03",
+    "question": "NAV-051 的实际成功率是多少？",
+    "answerable": true,
+    "expected_answer": "尚未统计",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q04",
+    "question": "NAV-051 的目标成功率是多少？",
+    "answerable": true,
+    "expected_answer": "85%",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q05",
+    "question": "NAV-048 用了什么型号的激光雷达？",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  },
+  {
+    "id": "Q06",
+    "question": "NAV-048 用了什么算法？",
+    "answerable": true,
+    "expected_answer": "PPO",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "Q07",
+    "question": "NAV-048 最初登记的实际成功率是多少？",
+    "answerable": true,
+    "expected_answer": "78%",
+    "evidence_ids": [
+      "ppo_navigation.md#2"
+    ]
+  },
+  {
+    "id": "Q08",
+    "question": "NAV-051 用了什么算法？",
+    "answerable": true,
+    "expected_answer": "SAC",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q09",
+    "question": "NAV-051 达到 85% 的目标了吗？",
+    "answerable": true,
+    "expected_answer": "无法判断，实际成功率尚未统计",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ]
+  },
+  {
+    "id": "Q10",
+    "question": "NAV-051 训练了多少步？",
+    "answerable": false,
+    "expected_answer": "资料未提供",
+    "evidence_ids": []
+  }
+]

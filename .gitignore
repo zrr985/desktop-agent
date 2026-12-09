@@ -11,3 +11,8 @@ __pycache__/
 # 运行日志
 client_requests.jsonl
 *.log
+
+# 本地评测输出、检查点和会话历史
+/reports/
+/session_practice.sqlite3
+/session_practice.sqlite3-*

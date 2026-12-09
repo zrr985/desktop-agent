@@ -1,0 +1,29 @@
+[
+  {
+    "id": "RW01",
+    "question": "NAV-048 原来计划达到多少比例？",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "RW02",
+    "question": "NAV-048 一开始定的达标线是多少？",
+    "answerable": true,
+    "expected_answer": "90%",
+    "evidence_ids": [
+      "ppo_navigation.md#1"
+    ]
+  },
+  {
+    "id": "RW03",
+    "question": "NAV-048 复核后的实际成功率是多少？",
+    "answerable": true,
+    "expected_answer": "81%",
+    "evidence_ids": [
+      "ppo_navigation.md#2"
+    ]
+  }
+]
