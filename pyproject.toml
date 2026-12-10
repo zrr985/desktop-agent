@@ -1,12 +1,13 @@
 [project]
 name = "desktop-agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read-only desktop preview and tool calling practice"
 requires-python = ">=3.11"
 
 [project.optional-dependencies]
 model = [
     "openai==3.46.0",
+    "python-dotenv==1.2.4",
 ]
 api = [
     "fastapi==0.162.2",

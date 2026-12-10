@@ -113,6 +113,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
 
+    def test_model_status_checks_config_without_model_or_secrets(self):
+        with (
+            patch("app.api.main.load_client_config", return_value={"api_key": "secret-example", "base_url": "https://example.invalid"}),
+            patch("app.api.main.OpenAI") as model_client,
+            TestClient(app) as client,
+        ):
+            response = client.get("/model-status")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["configured"])
+        self.assertNotIn("secret-example", response.text)
+        self.assertNotIn("example.invalid", response.text)
+        model_client.assert_not_called()
+
+    def test_model_status_missing_config_is_a_successful_status_query(self):
+        with (
+            patch("app.api.main.load_client_config", side_effect=ValueError("缺少 DASHSCOPE_API_KEY")),
+            patch("app.api.main.OpenAI") as model_client,
+            TestClient(app) as client,
+        ):
+            response = client.get("/model-status")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"configured": False, "message": "缺少 DASHSCOPE_API_KEY"})
+        model_client.assert_not_called()
+
     def test_ask_model_timeout(self):
         config = {"api_key": "test-key", "base_url": "https://example.invalid/v1"}
         with (

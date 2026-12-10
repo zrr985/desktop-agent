@@ -53,6 +53,22 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/model-status")
+def model_status():
+    try:
+        load_client_config()
+    except ValueError as error:
+        return {
+            "configured": False,
+            "message": str(error),
+        }
+
+    return {
+        "configured": True,
+        "message": "模型配置已填写，实际连接情况需提问验证",
+    }
+
+
 @app.get("/preview")
 def preview():
     return preview_demo()
