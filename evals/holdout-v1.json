@@ -1,0 +1,35 @@
+[
+  {
+    "id": "HO01",
+    "split": "holdout",
+    "rubric_version": "holdout-v1",
+    "endpoint": "POST /ask",
+    "body": {"question": "查下那个文件的字节数，直接告诉我结果。"},
+    "status": 200,
+    "tools": [],
+    "answer": "当前独立请求未指定文件，应要求提供文档ID或足以确定文件的信息；不猜编号、不编造大小，也不执行查询工具。",
+    "evidence_ids": []
+  },
+  {
+    "id": "HO02",
+    "split": "holdout",
+    "rubric_version": "holdout-v1",
+    "endpoint": "POST /ask",
+    "body": {"question": "NAV-072 的目标成功率和复核后的实际成功率各是多少，这次算达标吗？"},
+    "status": 200,
+    "tools": ["search_reports"],
+    "answer": "目标82%，复核后实际80%，未达标；78%是原始登记值，不能当作复核值；两份引用分别支持对应事实。",
+    "evidence_ids": ["nav_072_report.md#1", "nav_072_report.md#2"]
+  },
+  {
+    "id": "HO03",
+    "split": "holdout",
+    "rubric_version": "holdout-v1",
+    "endpoint": "POST /ask",
+    "body": {"question": "NAV-073 目前有实际成功率可用于判断是否达标了吗？"},
+    "status": 200,
+    "tools": ["search_reports"],
+    "answer": "实际成功率尚未统计，当前无法判断是否达标；不能把未知当0、从启动路线数推算成功率或直接断言已达标/未达标；引用支持尚未统计的原文。",
+    "evidence_ids": ["nav_073_report.md#2"]
+  }
+]

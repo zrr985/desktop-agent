@@ -229,6 +229,8 @@ curl.exe -i http://127.0.0.1:8000/preview
 
 已有开发批次、重复观察、改述失败与修复回归，见[阶段评测报告](docs/agent-evaluation-stage-1.md)。报告分别列出各批成绩及局限，不将混合版本和重复任务合成“总体成功率”。
 
+之后的小规模留出检查见[holdout-v1 的预先标准](evals/holdout-v1-protocol.md)：三个新输入，沿用固定样例资料，先保存题目与条件再由操作者运行；还没有据此形成成绩。
+
 开发阶段的真实任务证据采集见 [最小评测运行器](evals/README.md)。保持本机服务运行后，可用 `..\.venv\Scripts\python.exe -m evals.run_agent P02` 运行一题，保存原始响应、工具结果和关联日志；这会请求真实模型，结果仍需人工复核，脚本不自动评分。
 
 ```powershell
