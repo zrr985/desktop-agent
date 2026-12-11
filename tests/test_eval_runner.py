@@ -121,3 +121,25 @@ class EvalRunnerTests(TestCase):
             main(['DOES-NOT-EXIST', '--case-file', str(source)])
         self.assertEqual(stopped.exception.code, 2)
         collect.assert_not_called()
+
+    def test_manifest_is_attached_to_attempt(self):
+        source = self.folder / 'custom.json'
+        source.write_text(json.dumps([self.case]), encoding='utf-8')
+        record = {'case_id':'P02','run_status':'response_received','http_status':200,
+                  'elapsed_seconds':1,'error_type':None,'response':None,
+                  'request_id':'r1','trace_status':'complete'}
+        import hashlib
+        conditions = {'manifest_id':'m1','sha256':'digest','server_state_verified':False,
+                      'case_file_sha256':hashlib.sha256(source.read_bytes()).hexdigest()}
+        with patch('evals.run_agent.ROOT', self.folder), patch('evals.run_agent.verify_conditions', return_value=conditions), patch('evals.run_agent.collect_attempt', return_value=record):
+            self.assertEqual(main(['P02','--case-file',str(source),'--manifest',str(self.folder/'manifest.json')]),0)
+        saved = json.loads(next((self.folder/'reports').glob('*.jsonl')).read_text(encoding='utf-8'))
+        self.assertEqual(saved['condition_manifest'], conditions)
+
+    def test_stale_manifest_stops_before_any_request(self):
+        source = self.folder / 'custom.json'
+        source.write_text(json.dumps([self.case]), encoding='utf-8')
+        with patch('evals.run_agent.verify_conditions', side_effect=ValueError('清单已过期')), patch('evals.run_agent.collect_attempt') as collect, self.assertRaises(SystemExit) as stopped:
+            main(['P02','--case-file',str(source),'--manifest','stale.json'])
+        self.assertEqual(stopped.exception.code,2)
+        collect.assert_not_called()

@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
+from evals.conditions import verify_conditions
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE_FILE = ROOT / 'evals' / 'first-release-v1.json'
@@ -119,6 +121,7 @@ def main(argv=None):
     parser.add_argument('--base-url', default='http://127.0.0.1:8000', help='双击启动器请使用 8014')
     parser.add_argument('--timeout', type=float, default=120, help='单题 HTTP 等待配置（秒），不是模型参数')
     parser.add_argument('--case-file', type=Path, default=CASE_FILE, help='题集 JSON 文件，默认使用首版题集')
+    parser.add_argument('--manifest', type=Path, help='可选的条件清单；本批运行前核对，不匹配则不发送请求')
     args = parser.parse_args(argv)
     try:
         validate_target(args.base_url)
@@ -134,15 +137,20 @@ def main(argv=None):
         if len(by_id) != len(cases):
             raise ValueError('题集的 id 不可重复；重复尝试请在命令中重复题号')
         selected = [by_id[name] for name in args.case_ids]
+        conditions = verify_conditions(args.manifest, ROOT, args.case_file) if args.manifest else None
+        if conditions and conditions['case_file_sha256'] != hashlib.sha256(case_raw).hexdigest():
+            raise ValueError('已读取题目与条件清单的题集摘要不一致')
     except (ValueError, KeyError, OSError) as error:
         parser.error(f'题号或配置有误：{error}')
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     output = ROOT / 'reports' / f'agent-dev-{stamp}-{uuid4().hex[:8]}.jsonl'
-    print(f'将运行 {len(selected)} 题；POST /ask 会调用真实模型，可能计费。不会自动重试。')
+    print(f'将运行 {len(selected)} 题；其中 POST /ask 会调用真实模型，可能计费。不会自动重试。')
+    print('关联条件清单：', conditions['manifest_id'] if conditions else '未关联')
     for case in selected:
         record = collect_attempt(case, args.base_url, timeout=args.timeout)
         record['case_file'] = str(args.case_file.resolve())
         record['case_file_sha256'] = hashlib.sha256(case_raw).hexdigest()
+        record['condition_manifest'] = conditions
         save_attempt(output, record)
         print(f"{case['id']} | {record['run_status']} | HTTP {record['http_status']} | {record['elapsed_seconds']} 秒")
         if record['error_type']:
