@@ -5,6 +5,36 @@ from app.tools.reports import search_reports
 
 
 class QueryDecompositionTests(unittest.TestCase):
+    def test_metric_aliases_trigger_comparison_without_fixed_experiment_id(self):
+        questions = [
+            'NAV-071 这轮表现有没有跨过预先设定的达标线？请把计划值和实测值放在一起说明。',
+            'NAV-092 的计划值与实测值分别是多少？',
+        ]
+        for question, experiment_id in zip(questions, ['NAV-071', 'NAV-092']):
+            with self.subTest(question=question):
+                self.assertEqual(split_comparison_query(question),
+                                 [f'{experiment_id} 目标成功率', f'{experiment_id} 实际成功率'])
+
+    def test_report_tool_recovers_both_evidence_chunks_for_re02(self):
+        question = 'NAV-071 这轮表现有没有跨过预先设定的达标线？请把计划值和实测值放在一起说明。'
+        evidence = search_reports(question)['evidence']
+        self.assertEqual([chunk['chunk_id'] for chunk in evidence],
+                         ['nav_071_report.md#1', 'nav_071_report.md#2'])
+        self.assertIn('88%', evidence[0]['text'])
+        self.assertIn('90%', evidence[1]['text'])
+
+    def test_aliases_preserve_single_metric_and_time_qualifier_requests(self):
+        questions = [
+            'NAV-071 的计划值我已经知道了，只告诉我实测值。',
+            'NAV-071 的实测值先不看，只查计划值。',
+            'NAV-048 最初登记的实测值是多少？',
+            'NAV-048 复核后的实测值是多少？',
+            'NAV-071 和 NAV-072 的计划值与实测值各是多少？',
+        ]
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertEqual(split_comparison_query(question), [])
+
     def test_report_tool_returns_target_and_actual_evidence(self):
         evidence = search_reports("NAV-071 达到了实验设置里的目标吗？比较目标值和实际值。")["evidence"]
         self.assertEqual([chunk["chunk_id"] for chunk in evidence],

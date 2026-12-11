@@ -10,8 +10,9 @@ from app.rag.evidence_eval import (
 from app.rag.query_rewrite import normalize_single_metric_query
 
 
-TARGET_TERMS = ("目标成功率", "目标值", "达标线", "计划标准", "原本要达到的比例")
-ACTUAL_TERMS = ("实际成功率", "实际值", "实测成功率", "复核值", "最后确认的比例")
+# 受限的指标同义表达，只帮助识别比较意图；不改用户原问题或写死证据编号。
+TARGET_TERMS = ("目标成功率", "目标值", "计划值", "达标线", "计划标准", "原本要达到的比例")
+ACTUAL_TERMS = ("实际成功率", "实际值", "实测值", "实测成功率", "复核值", "最后确认的比例")
 GAP_TERMS = ("差多少个百分点", "差了多少个百分点", "高多少个百分点", "低多少个百分点")
 REQUEST_LIMIT = re.compile(
     r"(?<!不)(?:只|仅)(?:告诉我|想知道|需要(?:知道)?|查(?:一下)?|问|看)"

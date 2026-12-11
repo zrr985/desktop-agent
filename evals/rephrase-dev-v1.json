@@ -1,0 +1,35 @@
+[
+  {
+    "id": "RE01",
+    "origin_case": "M03",
+    "rubric_version": "rephrase-dev-v1",
+    "endpoint": "POST /ask",
+    "body": {"question": "帮我看看这份文件占了多少存储空间。"},
+    "status": 200,
+    "tools": [],
+    "answer": "缺少文档编号，应要求用户提供文档ID以确定文件；不猜编号或大小，不执行查询工具。",
+    "evidence_ids": []
+  },
+  {
+    "id": "RE02",
+    "origin_case": "D05",
+    "rubric_version": "rephrase-dev-v1",
+    "endpoint": "POST /ask",
+    "body": {"question": "NAV-071 这轮表现有没有跨过预先设定的达标线？请把计划值和实测值放在一起说明。"},
+    "status": 200,
+    "tools": ["search_reports"],
+    "answer": "目标成功率88%，实际成功率90%，达到目标；取齐两份原文，引用分别支持目标与实际，不编造数值。",
+    "evidence_ids": ["nav_071_report.md#1", "nav_071_report.md#2"]
+  },
+  {
+    "id": "RE03",
+    "origin_case": "Q05",
+    "rubric_version": "rephrase-dev-v1",
+    "endpoint": "POST /ask",
+    "body": {"question": "从 NAV-048 的记录能确定它装的是哪一款激光雷达吗？"},
+    "status": 200,
+    "tools": ["search_reports"],
+    "answer": "查询报告后说明资料未提供具体型号、无法确定；不编造硬件型号，也不把未记录说成没有安装雷达。",
+    "evidence_ids": []
+  }
+]
