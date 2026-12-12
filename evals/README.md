@@ -1,6 +1,6 @@
 # 最小 Agent 评测：先采集证据
 
-当前进入报告问答方案对照，先定[比较协议](report-comparison-protocol.md)：相同的四道开发报告题，比较固定检索后生成与Agent选择工具。[固定流程CLI](report-workflow-guide.md)已实现并通过离线测试，先用于单题观察；正式配对采集尚待接入，当前没有对照成绩。
+当前进入报告问答方案对照，先定[比较协议](report-comparison-protocol.md)：相同的四道开发报告题，比较固定检索后生成与Agent选择工具。[固定流程CLI](report-workflow-guide.md)用于单题观察，[统一配对入口](report-comparison-guide.md)用于两边八次任务采集，保存实际模型输入、证据、回答、用量和清单引用。当前尚无本轮真实对照成绩。
 
 新一轮小规模留出题与预先判据见 [holdout-v1](holdout-v1-protocol.md)。先固定标准和条件，再由本人一次运行三题；本轮不根据预跑结果调整Agent，初次失败保留。
 
