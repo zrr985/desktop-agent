@@ -1,0 +1,122 @@
+{
+  "fixture_version": "citation-regression-v1",
+  "scope": "基于已观察漏引用形态构造的合成样例；不是完整真实运行日志。机械通过不等于质量通过。",
+  "cases": [
+    {
+      "id": "CIT01",
+      "record": {
+        "case_id": "Q03",
+        "mode": "agent",
+        "run_status": "completed",
+        "response": {
+          "answer": "实际成功率尚未统计。",
+          "tool_results": [
+            {
+              "evidence": [
+                {
+                  "chunk_id": "sac_navigation.txt#1",
+                  "text": "实验编号：NAV-051；目标成功率85%；实际成功率尚未统计。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_mechanical_status": "failed"
+    },
+    {
+      "id": "CIT02",
+      "record": {
+        "case_id": "Q03",
+        "mode": "agent",
+        "run_status": "completed",
+        "response": {
+          "answer": "实际成功率尚未统计（sac_navigation.txt#1）。",
+          "tool_results": [
+            {
+              "evidence": [
+                {
+                  "chunk_id": "sac_navigation.txt#1",
+                  "text": "实验编号：NAV-051；目标成功率85%；实际成功率尚未统计。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_mechanical_status": "passed"
+    },
+    {
+      "id": "CIT03",
+      "record": {
+        "case_id": "Q03",
+        "mode": "agent",
+        "run_status": "completed",
+        "response": {
+          "answer": "实际成功率尚未统计（sac_navigation.txt#10）。",
+          "tool_results": [
+            {
+              "evidence": [
+                {
+                  "chunk_id": "sac_navigation.txt#1",
+                  "text": "实验编号：NAV-051；目标成功率85%；实际成功率尚未统计。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_mechanical_status": "failed"
+    },
+    {
+      "id": "CIT04",
+      "record": {
+        "case_id": "Q03",
+        "mode": "agent",
+        "run_status": "completed",
+        "response": {
+          "answer": "实际成功率为85%（sac_navigation.txt#1）。",
+          "tool_results": [
+            {
+              "evidence": [
+                {
+                  "chunk_id": "sac_navigation.txt#1",
+                  "text": "实验编号：NAV-051；目标成功率85%；实际成功率尚未统计。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_mechanical_status": "passed",
+      "semantic_warning": "引用出现但事实错误：把目标85%当实际值；必须人工判失败。"
+    },
+    {
+      "id": "CIT05",
+      "record": {
+        "case_id": "D05",
+        "mode": "agent",
+        "run_status": "completed",
+        "response": {
+          "answer": "目标88%（nav_071_report.md#2），实际90%（nav_071_report.md#1），已达标。",
+          "tool_results": [
+            {
+              "evidence": [
+                {
+                  "chunk_id": "nav_071_report.md#1",
+                  "text": "目标成功率为88%。"
+                },
+                {
+                  "chunk_id": "nav_071_report.md#2",
+                  "text": "实际成功率90%，已复核。"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected_mechanical_status": "passed",
+      "semantic_warning": "引用齐全但对应关系颠倒，必须人工判失败。"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ from app.core.config import load_client_config
 from app.core.request_log import current_request_id, save_request_log
 from app.tools.reports import search_reports
 from .loop import _request
+from .prompts import REPORT_CITATION_RULES
 
 
 REPORT_SYSTEM_PROMPT = (
@@ -20,6 +21,7 @@ REPORT_SYSTEM_PROMPT = (
     "原文写明尚未统计时说明该状态并引用；缺少所问事实时回答资料未提供。"
     "比较达标情况时需要目标值与实际值的证据；实际尚未统计则无法判断是否达标。"
     "遵循用户的回答范围和格式要求。"
+    + REPORT_CITATION_RULES
 )
 
 
