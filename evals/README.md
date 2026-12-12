@@ -1,6 +1,8 @@
 # 最小 Agent 评测：先采集证据
 
-当前进入报告问答方案对照，先定[比较协议](report-comparison-protocol.md)：相同的四道开发报告题，比较固定检索后生成与Agent选择工具。[固定流程CLI](report-workflow-guide.md)用于单题观察，[统一配对入口](report-comparison-guide.md)用于两边八次任务采集，保存实际模型输入、证据、回答、用量和清单引用。当前尚无本轮真实对照成绩。
+当前进入报告问答方案对照，先定[比较协议](report-comparison-protocol.md)：相同的四道开发报告题，比较固定检索后生成与Agent选择工具。[固定流程CLI](report-workflow-guide.md)用于单题观察，[统一配对入口](report-comparison-guide.md)用于两边八次任务采集，保存实际模型输入、证据、回答、用量和清单引用。首批采集已完成，结果逐批单独复核，原始报告仅留本地。
+
+首批之后的小规模重复另定[两轮计划](report-comparison-repeat-plan.md)：使用`--repeats 2`，四题全部保留，共16次独立任务，相邻轮对调每题的两方案先后顺序。先定次数再运行，保留连接失败，不自动补跑。
 
 新一轮小规模留出题与预先判据见 [holdout-v1](holdout-v1-protocol.md)。先固定标准和条件，再由本人一次运行三题；本轮不根据预跑结果调整Agent，初次失败保留。
 

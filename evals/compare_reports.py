@@ -26,11 +26,14 @@ CASE_IDS = ("Q01", "Q03", "Q05", "D05")
 MODES = {"agent": ask_preview, "fixed_report": ask_report}
 
 
-def make_schedule(cases):
+def make_schedule(cases, repeats=1):
+    if type(repeats) is not int or not 1 <= repeats <= 3:
+        raise ValueError("重复轮数必须是1到3的整数")
     schedule = []
-    for index, case in enumerate(cases):
-        modes = ("fixed_report", "agent") if index % 2 == 0 else ("agent", "fixed_report")
-        schedule.extend((case, mode) for mode in modes)
+    for repeat in range(repeats):
+        for index, case in enumerate(cases):
+            modes = ("fixed_report", "agent") if (index + repeat) % 2 == 0 else ("agent", "fixed_report")
+            schedule.extend((case, mode) for mode in modes)
     return schedule
 
 
@@ -167,11 +170,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case-file", type=Path, default=CASE_FILE)
     parser.add_argument("--manifest", type=Path, help="真实运行必须关联本题集的新条件清单")
-    parser.add_argument("--dry-run", action="store_true", help="只列出八次安排；不读密钥、不请求模型、不写报告")
+    parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1,
+                        help="预先指定重复轮数，默认1；相邻轮对调每题的方案先后顺序")
+    parser.add_argument("--dry-run", action="store_true", help="只列出运行安排；不读密钥、不请求模型、不写报告")
     args = parser.parse_args(argv)
     try:
         cases, digest = load_cases(args.case_file)
-        schedule = make_schedule(cases)
+        schedule = make_schedule(cases, repeats=args.repeats)
         if args.dry_run:
             for index, (case, mode) in enumerate(schedule, 1):
                 print(f'{index}. {case["id"]} | {mode} | {case["body"]["question"]}')
@@ -195,17 +200,20 @@ def main(argv=None):
     output = ROOT / "reports" / f"report-comparison-dev-{stamp}-{batch_id[:8]}.jsonl"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.touch(exist_ok=False)
-    print("将运行4题×2种方案，共8次任务；会请求真实模型，可能计费。不自动重试。")
+    total = len(schedule)
+    print(f"将运行4题×2种方案×{args.repeats}轮，共{total}次任务；会请求真实模型，可能计费。不自动重试。")
     print("两种方案均直接调用应用函数，无需启动Uvicorn；此处不测HTTP接口。")
     print("条件清单：", conditions["manifest_id"])
     print("本地报告：", output)
     for index, (case, mode) in enumerate(schedule, 1):
         record = collect_comparison_attempt(case, mode, config)
         record.update(batch_id=batch_id, order_index=index, pair_index=(index + 1) // 2,
+                      repeat_index=(index - 1) // (len(cases) * 2) + 1, repeat_count=args.repeats,
+                      schedule_version="alternating-rounds-v1",
                       comparison_protocol="report-comparison-v1", condition_manifest=conditions,
                       case_file=str(args.case_file.resolve()), case_file_sha256=digest)
         save_attempt(output, record)
-        print(f'{index}/8 | {case["id"]} | {mode} | {record["run_status"]} | '
+        print(f'{index}/{total} | 第{record["repeat_index"]}轮 | {case["id"]} | {mode} | {record["run_status"]} | '
               f'{record["model_call_count"]}次模型请求 | Token={record["total_tokens"]} | {record["elapsed_seconds"]}秒')
         if record["response"] is not None:
             print("回答：", record["response"]["answer"])

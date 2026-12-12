@@ -62,6 +62,20 @@ class ReportComparisonTests(TestCase):
             ("Q05", "fixed_report"), ("Q05", "agent"),
             ("D05", "agent"), ("D05", "fixed_report")])
 
+    def test_second_repeat_reverses_order_for_every_case(self):
+        cases = [{"id": name} for name in ("Q01", "Q03", "Q05", "D05")]
+        schedule = comparison.make_schedule(cases, repeats=2)
+        self.assertEqual(len(schedule), 16)
+        first = [(case["id"], mode) for case, mode in schedule[:8]]
+        second = [(case["id"], mode) for case, mode in schedule[8:]]
+        for index in range(0, 8, 2):
+            self.assertEqual(second[index:index+2], list(reversed(first[index:index+2])))
+
+    def test_invalid_repeat_count_is_rejected_before_schedule(self):
+        for count in (0, -1, 4, True, 1.5):
+            with self.subTest(count=count), self.assertRaises(ValueError):
+                comparison.make_schedule([self.case], repeats=count)
+
     def test_fixed_records_real_inputs_usage_and_trace_without_secrets_or_gold(self):
         record = self.collect("fixed_report")
         self.assertEqual(record["run_status"], "completed")
@@ -166,6 +180,45 @@ class ReportComparisonTests(TestCase):
             self.assertEqual(comparison.main(["--dry-run"]), 0)
         config.assert_not_called()
         collect.assert_not_called()
+
+    def test_repeated_dry_run_previews_sixteen_tasks_without_requests(self):
+        with patch.object(comparison, "load_client_config") as config, \
+                patch.object(comparison, "collect_comparison_attempt") as collect, \
+                patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(comparison.main(["--dry-run", "--repeats", "2"]), 0)
+        config.assert_not_called()
+        collect.assert_not_called()
+        self.assertEqual(output.getvalue().count("| NAV-"), 16)
+
+    def test_repeated_cli_saves_sixteen_attempts_and_keeps_failures(self):
+        import hashlib
+        conditions = {"manifest_id": "test-manifest", "working_tree_dirty": False,
+                      "case_file_sha256": hashlib.sha256(comparison.CASE_FILE.read_bytes()).hexdigest()}
+        counter = iter(range(16))
+        def fake_attempt(case, mode, *args, **kwargs):
+            index = next(counter)
+            return {"attempt_id": f'a{index}', "request_id": f'r{index}',
+                    "case_id": case["id"], "mode": mode,
+                    "run_status": "error" if index == 0 else "completed", "response": None,
+                    "error_type": "APIConnectionError" if index == 0 else None,
+                    "model_call_count": 1, "total_tokens": None if index == 0 else 120,
+                    "elapsed_seconds": 1, "review_status": "pending"}
+        with patch.object(comparison, "ROOT", self.folder), \
+                patch.object(comparison, "verify_conditions", return_value=conditions), \
+                patch.object(comparison, "load_client_config", return_value=self.config), \
+                patch.object(comparison, "collect_comparison_attempt", side_effect=fake_attempt) as collect, \
+                patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(comparison.main(["--manifest", "conditions.json", "--repeats", "2"]), 0)
+        rows = [json.loads(line) for line in next((self.folder / "reports").glob("*.jsonl")).read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(collect.call_count, 16)
+        self.assertEqual(len(rows), 16)
+        self.assertEqual(len({row["attempt_id"] for row in rows}), 16)
+        self.assertEqual([row["repeat_index"] for row in rows], [1]*8+[2]*8)
+        self.assertTrue(all(row["repeat_count"] == 2 for row in rows))
+        self.assertEqual([row["pair_index"] for row in rows], [value for value in range(1,9) for _ in range(2)])
+        self.assertEqual(rows[0]["run_status"], "error")
+        self.assertIsNone(rows[0]["total_tokens"])
+        self.assertTrue(all(row["review_status"] == "pending" for row in rows))
 
     def test_stale_manifest_stops_before_config_or_any_attempt(self):
         with patch.object(comparison, "verify_conditions", side_effect=ValueError("stale")), \
