@@ -92,17 +92,17 @@ def execute_tool(call) -> dict:
         return {"error": str(error)}
 
 
-def _request(client, messages, tool_choice):
+def _request(client, messages, tool_choice, *, use_tools=True):
     from openai import APIError
 
     start = time.perf_counter()
     try:
+        format_options = {"tools": TOOLS, "tool_choice": tool_choice} if use_tools else {}
         response = client.chat.completions.create(
             model=MODEL_NAME,
             messages=messages,
-            tools=TOOLS,
-            tool_choice=tool_choice,
             extra_body={"enable_thinking": False},
+            **format_options,
         )
         if not response.choices:
             raise ValueError("模型没有返回可用结果")

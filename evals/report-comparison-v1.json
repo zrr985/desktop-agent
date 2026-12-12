@@ -1,0 +1,69 @@
+[
+  {
+    "id": "Q01",
+    "endpoint": "POST /ask",
+    "body": {
+      "question": "NAV-048 复核后的实际成功率是多少？"
+    },
+    "status": 200,
+    "tools": [
+      "search_reports"
+    ],
+    "answer": "81%",
+    "evidence_ids": [
+      "ppo_navigation.md#2"
+    ],
+    "split": "dev",
+    "comparison_protocol": "report-comparison-v1"
+  },
+  {
+    "id": "Q03",
+    "endpoint": "POST /ask",
+    "body": {
+      "question": "NAV-051 的实际成功率是多少？"
+    },
+    "status": 200,
+    "tools": [
+      "search_reports"
+    ],
+    "answer": "尚未统计",
+    "evidence_ids": [
+      "sac_navigation.txt#1"
+    ],
+    "split": "dev",
+    "comparison_protocol": "report-comparison-v1"
+  },
+  {
+    "id": "Q05",
+    "endpoint": "POST /ask",
+    "body": {
+      "question": "NAV-048 用了什么型号的激光雷达？"
+    },
+    "status": 200,
+    "tools": [
+      "search_reports"
+    ],
+    "answer": "资料未提供",
+    "evidence_ids": [],
+    "split": "dev",
+    "comparison_protocol": "report-comparison-v1"
+  },
+  {
+    "id": "D05",
+    "endpoint": "POST /ask",
+    "body": {
+      "question": "NAV-071 达到了实验设置里的目标吗？比较目标值和实际值。"
+    },
+    "status": 200,
+    "tools": [
+      "search_reports"
+    ],
+    "answer": "达到了，实际成功率 90%，目标成功率 88%。",
+    "evidence_ids": [
+      "nav_071_report.md#1",
+      "nav_071_report.md#2"
+    ],
+    "split": "dev",
+    "comparison_protocol": "report-comparison-v1"
+  }
+]
