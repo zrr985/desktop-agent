@@ -1,6 +1,8 @@
 # 最小 Agent 评测：先采集证据
 
-两轮对照发现的“Q03事实正确但漏引用”已纳入[引用回归说明](citation-regression-guide.md)。可用`python -m evals.check_report_citations 原报告.jsonl`离线检查四道报告题的引用出现情况，不请求模型、不改原报告；passed不代表语义支持或整题通过。两种方案已接入更明确的共享引用提示词，真实改善仍待新版本回归验证。
+两轮对照发现的“Q03事实正确但漏引用”已纳入[引用回归说明](citation-regression-guide.md)。可用`python -m evals.check_report_citations 原报告.jsonl`离线检查四道报告题的引用出现情况，不请求模型、不改原报告。passed 只表示 ID 检查通过。
+
+[大模型评判练习](judge-citations-guide.md)用四份模拟回答比较 ID 检查、事实一致性和引用支持性。运行 `python -m evals.judge_citations` 可预览输入。加 `--run` 后每例请求一次千问，可能计费。
 
 当前进入报告问答方案对照，先定[比较协议](report-comparison-protocol.md)：相同的四道开发报告题，比较固定检索后生成与Agent选择工具。[固定流程CLI](report-workflow-guide.md)用于单题观察，[统一配对入口](report-comparison-guide.md)用于两边八次任务采集，保存实际模型输入、证据、回答、用量和清单引用。首批采集已完成，结果逐批单独复核，原始报告仅留本地。
 
