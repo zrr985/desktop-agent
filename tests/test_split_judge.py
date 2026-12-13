@@ -5,6 +5,7 @@ from io import StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier, get_ident
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -43,17 +44,17 @@ class SplitJudgeTests(TestCase):
     def save(self):
         self.report.write_text("\n".join(map(json.dumps, self.rows)), encoding="utf-8")
 
-    def batch(self):
+    def batch(self, *args):
         before = self.report.read_bytes()
         with patch.object(split, "OpenAI") as client, \
              patch.object(split, "load_client_config", return_value={"max_retries": 0}), \
              redirect_stdout(StringIO()) as out:
             create = client.return_value.__enter__.return_value.chat.completions.create
             create.side_effect = self.responses
-            code = split.main([str(self.report), "--run"])
+            code = split.main([str(self.report), "--run", *args])
             self.assertEqual(create.call_count, 8)
         self.assertEqual(before, self.report.read_bytes())
-        file, = self.root.glob("*-split-*.jsonl")
+        file, = (path for path in self.root.glob("*-split-*.jsonl") if path != self.report)
         rows = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
         return code, create.call_args_list, rows, out.getvalue()
 
@@ -128,3 +129,81 @@ class SplitJudgeTests(TestCase):
     def test_non_citation_parentheses_and_qualifiers_survive(self):
         self.assertEqual(split.strip_ids("复核后（剔除重复）78%（nav_092.md#2）。"),
                          "复核后（剔除重复）78%。")
+
+    def test_concurrent_branches_overlap_without_mixing_cases(self):
+        barrier = Barrier(2, timeout=3)
+        seen = []
+
+        def wait_for_peer(**kwargs):
+            prompt = kwargs["messages"][0]["content"]
+            seen.append((prompt, get_ident()))
+            barrier.wait()
+            if prompt == split.FACT:
+                return reply("fact_supported", True)
+            return reply("citation_supported", False)
+
+        self.responses = wait_for_peer
+        code, _, rows, _ = self.batch("--concurrent")
+        self.assertEqual(code, 0)
+        for i, row in enumerate(rows):
+            pair = seen[i * 2:i * 2 + 2]
+            self.assertEqual({p for p, _ in pair}, {split.FACT, split.CITATION})
+            self.assertEqual(len({t for _, t in pair}), 2)
+            self.assertEqual(row["execution_mode"], "concurrent")
+            self.assertEqual(row["id"], self.rows[i]["id"])
+            self.assertEqual(row["score"], 1)
+            self.assertEqual(row["total_tokens"], 26)
+            self.assertIn("start_offset_seconds", row["citation"])
+
+    def test_one_concurrent_branch_error_preserves_peer_and_does_not_retry(self):
+        def answer(**kwargs):
+            if kwargs["messages"][0]["content"] == split.FACT:
+                raise APIConnectionError(request=httpx.Request("POST", "https://private.invalid"))
+            return reply("citation_supported", True)
+
+        self.responses = answer
+        code, _, rows, out = self.batch("--concurrent")
+        self.assertNotEqual(code, 0)
+        self.assertIn("0/4", out)
+        for row in rows:
+            self.assertEqual(row["fact"]["status"], "api_error")
+            self.assertEqual(row["citation"]["status"], "ok")
+            self.assertIsNone(row["total_tokens"])
+            self.assertIsNone(row["score"])
+
+    def save_legacy_split(self):
+        _, _, first, _ = self.batch()
+        for row in first:
+            row.pop("execution_mode", None)
+        self.report = next(self.root.glob("*-split-*.jsonl"))
+        self.rows = first
+        self.save()
+
+    def test_old_sequential_split_is_a_free_baseline_with_identical_requests(self):
+        self.save_legacy_split()
+        with patch.object(split, "load_client_config") as config, redirect_stdout(StringIO()) as out:
+            self.assertEqual(split.main([str(self.report), "--concurrent"]), 0)
+        config.assert_not_called()
+        self.assertIn("理想估算", out.getvalue())
+        self.responses = lambda **kw: reply(
+            "fact_supported" if kw["messages"][0]["content"] == split.FACT else "citation_supported", True)
+        code, _, rows, output = self.batch("--concurrent")
+        self.assertEqual(code, 0)
+        self.assertIn("顺序拆分", output)
+        self.assertIn("并发拆分", output)
+        for old, row in zip(self.rows, rows, strict=True):
+            self.assertEqual(row["baseline_attempt_id"], old["attempt_id"])
+            for key in ("fact", "citation"):
+                self.assertEqual(old[key]["input"], row[key]["input"])
+
+    def test_wrong_mode_or_mismatched_branch_rejected_before_run(self):
+        self.save_legacy_split()
+        with patch.object(split, "load_client_config") as cfg, redirect_stderr(StringIO()):
+            for mode in ("concurrent", "sequential"):
+                self.rows[0]["execution_mode"] = mode
+                if mode == "sequential":
+                    self.rows[0]["fact"]["input"]["answer"] = "changed"
+                self.save()
+                with self.assertRaises(SystemExit):
+                    split.main([str(self.report), "--concurrent", "--run"])
+            cfg.assert_not_called()
