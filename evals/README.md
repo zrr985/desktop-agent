@@ -8,6 +8,8 @@
 
 [引用评判留出集](judge-citations-guide.md#留出集验证)用两道题的四份模拟回答检查错引、漏引和复核值混淆。运行 `python -m evals.judge_citations --holdout` 先看输入，加 `--run` 后进行四次真实评判。与 Agent 端到端的 HO01～HO03 分开记录。
 
+用 `python -m evals.split_judge 原始四题报告.jsonl` 预览[拆分评判](judge-citations-guide.md#事实与引用分开评判)。加 `--run` 发出八次真实请求，与历史联合评判按题比较。
+
 当前进入报告问答方案对照，先定[比较协议](report-comparison-protocol.md)：相同的四道开发报告题，比较固定检索后生成与Agent选择工具。[固定流程CLI](report-workflow-guide.md)用于单题观察，[统一配对入口](report-comparison-guide.md)用于两边八次任务采集，保存实际模型输入、证据、回答、用量和清单引用。首批采集已完成，结果逐批单独复核，原始报告仅留本地。
 
 首批之后的小规模重复另定[两轮计划](report-comparison-repeat-plan.md)：使用`--repeats 2`，四题全部保留，共16次独立任务，相邻轮对调每题的两方案先后顺序。先定次数再运行，保留连接失败，不自动补跑。
