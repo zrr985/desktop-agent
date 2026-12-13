@@ -21,7 +21,7 @@ ID_PATTERN = re.compile(
 )
 
 
-def check_citations(record):
+def check_citations(record, *, requirements=REQUIRED_IDS):
     response = record.get("response")
     answer = response.get("answer") if isinstance(response, dict) else None
     result = {
@@ -34,9 +34,9 @@ def check_citations(record):
         "manual_checks": ["事实是否正确", "每个引用能否支持对应事实", "是否有编造或遗漏用户要求"],
         "scope_note": "仅检查完整片段ID的出现和返回可用性；即使passed，也不证明引用支持事实或整题通过。",
     }
-    if record.get("case_id") not in REQUIRED_IDS:
+    if record.get("case_id") not in requirements:
         return result
-    required = list(REQUIRED_IDS[record["case_id"]])
+    required = list(requirements[record["case_id"]])
     result["required_ids"] = required
     if record.get("run_status") != "completed" or not isinstance(answer, str) or not answer.strip():
         result.update(automatic_status="needs_evidence")

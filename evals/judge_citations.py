@@ -49,6 +49,15 @@ def load_examples(selected, with_reference):
         yield name, data, check_citations(record)["automatic_status"]
 
 
+def load_holdout(with_reference):
+    cases, _ = hybrid.holdout_cases()
+    for name, (inputs, _, _) in cases.items():
+        data = inputs.copy()
+        if not with_reference:
+            data.pop("reference_answer")
+        yield name, data, hybrid.holdout_status(name, data)
+
+
 def parse_verdict(response):
     if not response.choices or response.choices[0].finish_reason != "stop":
         raise ValueError("评判未正常结束")
@@ -66,12 +75,15 @@ def parse_verdict(response):
 
 
 def evaluate(client, name, data, mechanical):
+    labels = hybrid.labels_for(name)
     row = {
         "id": name, "attempt_id": uuid4().hex, "rubric_version": "citation-judge-v1",
         "model": MODEL_NAME, "input": data, "mechanical_status": mechanical,
-        "expected": dict(zip(("fact_supported", "citation_supported"), LABELS[name])),
+        "expected": dict(zip(("fact_supported", "citation_supported"), labels)),
         "score": None, "agrees": None, "total_tokens": None, "verdict": None,
     }
+    if name not in LABELS:
+        row.update(dataset=hybrid.HOLDOUT, dataset_sha256=hybrid.holdout_cases()[1])
     start = perf_counter()
     try:
         response = client.chat.completions.create(
@@ -93,7 +105,7 @@ def evaluate(client, name, data, mechanical):
             fact = verdict["fact_supported"]
             citation = verdict["citation_supported"]
             row.update(status="ok", verdict=verdict, score=hybrid.score(fact, citation),
-                       agrees=(fact, citation) == LABELS[name])
+                       agrees=(fact, citation) == labels)
     row["elapsed_seconds"] = round(perf_counter() - start, 3)
     row["hybrid"] = hybrid.combine(row)
     return row
@@ -102,7 +114,8 @@ def evaluate(client, name, data, mechanical):
 def run_batch(config, examples):
     REPORTS.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = REPORTS / f"citation-judge-{stamp}-{uuid4().hex[:8]}.jsonl"
+    prefix = "citation-judge" if examples[0][0] in LABELS else "citation-judge-holdout"
+    path = REPORTS / f"{prefix}-{stamp}-{uuid4().hex[:8]}.jsonl"
     rows = []
     print(f"将请求 {MODEL_NAME} {len(examples)} 次，可能计费，不自动重试。")
     with path.open("x", encoding="utf-8") as file, OpenAI(**config) as client:
@@ -133,15 +146,22 @@ def run_batch(config, examples):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", nargs="?", choices=tuple(LABELS), help="可选单例，默认四例")
+    parser.add_argument("--holdout", action="store_true", help="只评判四份新的双证据样例")
     parser.add_argument("--run", action="store_true", help="执行真实评判，可能计费")
     parser.add_argument("--without-reference", action="store_true", help="仅传问题、回答和证据")
     args = parser.parse_args(argv)
+    if args.holdout and args.case:
+        parser.error("留出集和开发集不能混用")
     selected = [args.case] if args.case else LABELS
     print("ABC 无参考答案" if args.without_reference else "ABCD 有参考答案")
     try:
-        examples = list(load_examples(selected, not args.without_reference))
+        if args.holdout:
+            examples = list(load_holdout(not args.without_reference))
+            print("留出集", hybrid.HOLDOUT, "| SHA256", hybrid.holdout_cases()[1])
+        else:
+            examples = list(load_examples(selected, not args.without_reference))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError):
-        parser.error("请检查评测样例和 Q03 题集是否完整")
+        parser.error("请检查引用评测题集和样例是否完整")
     if not args.run:
         print("仅本地预览，未请求模型。以下为待评数据和本地 ID 检查结果。")
         for name, data, mechanical in examples:

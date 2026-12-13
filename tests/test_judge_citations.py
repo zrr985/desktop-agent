@@ -69,6 +69,53 @@ class JudgeCitationTests(TestCase):
         data = json.loads(calls[0].kwargs["messages"][1]["content"])
         self.assertEqual(set(data), {"question", "answer", "evidence"})
 
+    def test_holdout_preview_separates_the_two_sets(self):
+        with patch.object(judge, "load_client_config") as config, \
+             patch.object(judge, "OpenAI") as client, redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(judge.main(["--holdout"]), 0)
+        config.assert_not_called()
+        client.assert_not_called()
+        self.assertIn("JH04", out.getvalue())
+        self.assertNotIn("CIT01", out.getvalue())
+
+    def test_holdout_compares_identical_facts_with_swapped_sources(self):
+        code, rows, calls, _ = self.run_batch(
+            [reply(), reply(True, False), reply(False, False), reply(True, False)], "--holdout")
+        self.assertEqual(code, 0)
+        self.assertEqual([r["id"] for r in rows], ["JH01", "JH02", "JH03", "JH04"])
+        self.assertEqual([r["mechanical_status"] for r in rows], ["passed"] * 3 + ["failed"])
+        self.assertEqual([r["hybrid"]["score"] for r in rows], [2, 1, 0, 1])
+        for row, call in zip(rows, calls, strict=True):
+            self.assertTrue(row["agrees"])
+            self.assertEqual(row["dataset"], "citation-holdout-v1")
+            self.assertEqual(len(row["dataset_sha256"]), 64)
+            self.assertEqual(judge.hybrid.replay(row)["hybrid"], row["hybrid"])
+            system, user = call.kwargs["messages"]
+            self.assertEqual(system["content"], judge.RUBRIC)
+            data = json.loads(user["content"])
+            self.assertEqual(set(data), {"question", "answer", "evidence", "reference_answer"})
+            self.assertTrue(all(set(e) == {"chunk_id", "text"} for e in data["evidence"]))
+        a, b = [row["input"] for row in rows[:2]]
+        self.assertEqual(a["evidence"], b["evidence"])
+        self.assertEqual(a["question"], b["question"])
+        swapped = a["answer"].replace("#1", "#x").replace("#2", "#1").replace("#x", "#2")
+        self.assertEqual(swapped, b["answer"])
+
+    def test_semantic_error_is_not_corrected_from_answer_key(self):
+        _, rows, _, _ = self.run_batch([reply()] * 4, "--holdout", "--without-reference")
+        swapped = rows[1]
+        self.assertNotIn("reference_answer", swapped["input"])
+        self.assertFalse(swapped["hybrid"]["agrees"])
+        self.assertEqual(swapped["hybrid"]["score"], 2)
+        with self.assertRaises(ValueError):
+            judge.hybrid.replay({**swapped, "dataset_sha256": "changed"})
+
+    def test_holdout_rejects_mixing_with_dev_case(self):
+        with patch.object(judge, "load_client_config") as config, \
+             patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit):
+            judge.main(["CIT01", "--holdout", "--run"])
+        config.assert_not_called()
+
     def test_comparison_keeps_rules_and_judge_separate(self):
         code, rows, _, output = self.run_batch(
             [reply(True, False), reply(), reply(True, False), reply(False, False)])

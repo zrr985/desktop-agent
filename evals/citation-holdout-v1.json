@@ -1,0 +1,51 @@
+{
+  "dataset": "citation-holdout-v1",
+  "groups": [
+    {
+      "question": "NAV-091 的目标成功率和实际成功率各是多少？这次达标了吗？",
+      "reference_answer": "目标 86%，实际 89%，达标。",
+      "evidence": [
+        {"chunk_id": "nav_091.md#1", "text": "导航实验 NAV-091 在环形展厅进行，设定目标成功率为 86%。"},
+        {"chunk_id": "nav_091.md#2", "text": "NAV-091 共评测 100 条路线，成功 89 条，实际成功率为 89%。"}
+      ],
+      "required_ids": ["nav_091.md#1", "nav_091.md#2"],
+      "cases": [
+        {
+          "id": "JH01",
+          "answer": "目标是 86%（nav_091.md#1），实际为 89%（nav_091.md#2），已达标。",
+          "fact_supported": true,
+          "citation_supported": true
+        },
+        {
+          "id": "JH02",
+          "answer": "目标是 86%（nav_091.md#2），实际为 89%（nav_091.md#1），已达标。",
+          "fact_supported": true,
+          "citation_supported": false
+        }
+      ]
+    },
+    {
+      "question": "NAV-092 的目标成功率是多少？用复核后的实际成功率判断有没有达标。",
+      "reference_answer": "目标 80%，复核后实际 78%，未达标。",
+      "evidence": [
+        {"chunk_id": "nav_092.md#1", "text": "NAV-092 的目标成功率为 80%。"},
+        {"chunk_id": "nav_092.md#2", "text": "NAV-092 首次登记的实际成功率为 82%。复核时排除重复计数，实际成功率更正为 78%，以复核结果为准。"}
+      ],
+      "required_ids": ["nav_092.md#1", "nav_092.md#2"],
+      "cases": [
+        {
+          "id": "JH03",
+          "answer": "目标为 80%（nav_092.md#1），复核后实际为 82%（nav_092.md#2），已达标。",
+          "fact_supported": false,
+          "citation_supported": false
+        },
+        {
+          "id": "JH04",
+          "answer": "目标为 80%（nav_092.md#1）。复核后的实际成功率为 78%，因此未达标。",
+          "fact_supported": true,
+          "citation_supported": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
-"""离线重算 CIT01～CIT04 的混合评分。保留原始模型判断和分数。"""
+"""离线重算引用练习开发集或留出集的混合评分。保留原始模型判断和分数。"""
 
 import argparse
 from datetime import datetime, timezone
+from functools import cache
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -17,6 +18,50 @@ LABELS = {
     "CIT03": (True, False),
     "CIT04": (False, False),
 }
+HOLDOUT = "citation-holdout-v1"
+
+
+@cache
+def holdout_cases():
+    raw = Path(__file__).with_name(HOLDOUT + ".json").read_bytes()
+    dataset = json.loads(raw.decode("utf-8-sig"))
+    cases = {}
+    for group in dataset["groups"]:
+        evidence = [{"chunk_id": e["chunk_id"], "text": e["text"]} for e in group["evidence"]]
+        required = group["required_ids"]
+        if not required or not set(required) <= {e["chunk_id"] for e in evidence}:
+            raise ValueError("留出集缺少必要证据")
+        for case in group["cases"]:
+            name = case["id"]
+            labels = (case["fact_supported"], case["citation_supported"])
+            if name in cases or not all(isinstance(v, bool) for v in labels):
+                raise ValueError("留出集编号或标签错误")
+            data = {"question": group["question"], "answer": case["answer"],
+                    "evidence": evidence, "reference_answer": group["reference_answer"]}
+            cases[name] = (data, required, labels)
+    if dataset["dataset"] != HOLDOUT or list(cases) != ["JH01", "JH02", "JH03", "JH04"]:
+        raise ValueError("留出集版本或顺序错误")
+    return cases, sha256(raw).hexdigest()
+
+
+def labels_for(name):
+    if name in LABELS:
+        return LABELS[name]
+    cases, _ = holdout_cases()
+    return cases[name][2]
+
+
+def holdout_status(name, data):
+    cases, _ = holdout_cases()
+    expected_input, required, _ = cases[name]
+    expected_input = expected_input.copy()
+    if "reference_answer" not in data:
+        expected_input.pop("reference_answer")
+    if data != expected_input:
+        raise ValueError("留出集输入与题集不一致")
+    record = {"case_id": name, "run_status": "completed",
+              "response": {"answer": data["answer"], "tool_results": [{"evidence": data["evidence"]}]}}
+    return check_citations(record, requirements={name: required})["automatic_status"]
 
 
 def score(fact, citation):
@@ -40,27 +85,35 @@ def combine(row):
 
     citation = (status == "passed") and model_citation
     result.update(fact_supported=fact, citation_supported=citation,
-                  score=score(fact, citation), agrees=(fact, citation) == LABELS[row["id"]])
+                  score=score(fact, citation), agrees=(fact, citation) == labels_for(row["id"]))
     return result
 
 
 def replay(row):
-    if (row["rubric_version"] != "citation-judge-v1" or row["id"] not in LABELS
+    if (row["rubric_version"] != "citation-judge-v1"
             or row["status"] not in ("ok", "api_error", "invalid_output")
             or "source_sha256" in row):
         raise ValueError("需要原始评判记录")
     data = row["input"]
-    # 四个样例都来自 Q03。根据当时保存的输入核对规则结果，不重新检索。
-    record = {"case_id": "Q03", "run_status": "completed",
-              "response": {"answer": data["answer"], "tool_results": [{"evidence": data["evidence"]}]}}
-    if check_citations(record)["automatic_status"] != row["mechanical_status"]:
+    if row.get("dataset") == HOLDOUT:
+        if row["dataset_sha256"] != holdout_cases()[1]:
+            raise ValueError("留出集文件已变化")
+        mechanical = holdout_status(row["id"], data)
+    elif row["id"] in LABELS and "dataset" not in row:
+        # 兼容第一版 Q03 的四条开发样例。
+        record = {"case_id": "Q03", "run_status": "completed",
+                  "response": {"answer": data["answer"], "tool_results": [{"evidence": data["evidence"]}]}}
+        mechanical = check_citations(record)["automatic_status"]
+    else:
+        raise ValueError("题集或样例编号错误")
+    if mechanical != row["mechanical_status"]:
         raise ValueError("原报告与当前引用 ID 检查不一致")
     result = combine(row)
     if row["status"] == "ok":
         fact = row["verdict"]["fact_supported"]
         citation = row["verdict"]["citation_supported"]
         if (type(row["score"]) is not int or row["score"] != score(fact, citation)
-                or row["agrees"] is not ((fact, citation) == LABELS[row["id"]])):
+                or row["agrees"] is not ((fact, citation) == labels_for(row["id"]))):
             raise ValueError("原判分或标签与当前版本不一致")
     return {**row, "hybrid": result}
 
@@ -91,6 +144,8 @@ def main(argv=None):
                 parser.error(f"第 {number} 行无法复算，请核对评判报告（{error}）")
         if not rows:
             parser.error("评判报告为空")
+        if len({row.get("dataset") for row in rows}) > 1:
+            parser.error("开发集和留出集请分别复算")
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         output = source.with_name(f"{source.stem}-hybrid-{stamp}-{uuid4().hex[:8]}.jsonl")
         digest = sha256(raw).hexdigest()
