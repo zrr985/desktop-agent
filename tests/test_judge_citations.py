@@ -83,6 +83,21 @@ class JudgeCitationTests(TestCase):
         self.assertEqual(rows[0]["score"], 2)
         self.assertFalse(rows[0]["agrees"])
 
+    def test_future_batches_include_hybrid_without_extra_requests(self):
+        _, rows, _, _ = self.run_batch([reply()], "CIT01")
+        self.assertEqual(rows[0]["score"], 2)
+        self.assertFalse(rows[0]["agrees"])
+        self.assertIn("hybrid", rows[0])
+        self.assertEqual(rows[0]["hybrid"]["score"], 1)
+        self.assertTrue(rows[0]["hybrid"]["agrees"])
+
+    def test_unavailable_rule_is_excluded_from_paired_counts(self):
+        with patch.object(judge, "check_citations", return_value={"automatic_status": "needs_evidence"}):
+            _, rows, _, output = self.run_batch([reply()], "CIT02")
+        self.assertIsNone(rows[0]["hybrid"]["score"])
+        self.assertIn("有效对照 0/1", output)
+        self.assertNotIn("混合评判 0/1", output)
+
     def test_invalid_output_is_not_a_zero_score(self):
         for value in ("bad", "[]", "{}", '{"fact_supported":1,"citation_supported":true,"reason":"ok"}',
                       '{"fact_supported":true,"citation_supported":false,"reason":" "}'):
