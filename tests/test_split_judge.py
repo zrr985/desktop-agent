@@ -44,17 +44,18 @@ class SplitJudgeTests(TestCase):
     def save(self):
         self.report.write_text("\n".join(map(json.dumps, self.rows)), encoding="utf-8")
 
-    def batch(self, *args):
+    def batch(self, *args, expected_calls=8):
         before = self.report.read_bytes()
+        existing = set(self.root.iterdir())
         with patch.object(split, "OpenAI") as client, \
              patch.object(split, "load_client_config", return_value={"max_retries": 0}), \
              redirect_stdout(StringIO()) as out:
             create = client.return_value.__enter__.return_value.chat.completions.create
             create.side_effect = self.responses
             code = split.main([str(self.report), "--run", *args])
-            self.assertEqual(create.call_count, 8)
+            self.assertEqual(create.call_count, expected_calls)
         self.assertEqual(before, self.report.read_bytes())
-        file, = (path for path in self.root.glob("*-split-*.jsonl") if path != self.report)
+        file, = set(self.root.glob("*-split-*.jsonl")) - existing
         rows = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
         return code, create.call_args_list, rows, out.getvalue()
 
@@ -207,3 +208,73 @@ class SplitJudgeTests(TestCase):
                 with self.assertRaises(SystemExit):
                     split.main([str(self.report), "--concurrent", "--run"])
             cfg.assert_not_called()
+
+    def save_concurrent(self):
+        self.save_legacy_split()
+        self.responses = lambda **kw: reply(
+            "fact_supported" if kw["messages"][0]["content"] == split.FACT else "citation_supported", True)
+        # 留下顺序记录作为并发报告内的嵌套基线。
+        _, _, self.rows, _ = self.batch("--concurrent")
+        self.report = next(self.root.glob("citation-split-concurrent-*.jsonl"))
+
+    def test_cascade_preview_is_free_and_estimates_only_skipped_tokens(self):
+        self.save_concurrent()
+        before = list(self.root.iterdir())
+        with patch.object(split, "load_client_config") as cfg, redirect_stdout(StringIO()) as out:
+            self.assertEqual(split.main([str(self.report), "--cascade"]), 0)
+        cfg.assert_not_called()
+        self.assertEqual(before, list(self.root.iterdir()))
+        self.assertIn("JH04", out.getvalue())
+        self.assertIn("8 → 7", out.getvalue())
+        self.assertIn("104 → 91", out.getvalue())
+
+    def test_cascade_skips_only_failed_id_citation_and_keeps_raw_verdict_empty(self):
+        self.save_concurrent()
+        code, calls, rows, output = self.batch("--cascade", expected_calls=7)
+        self.assertEqual(code, 0)
+        prompts = [call.kwargs["messages"][0]["content"] for call in calls]
+        self.assertEqual(prompts.count(split.FACT), 4)
+        self.assertEqual(prompts.count(split.CITATION), 3)
+        last = rows[-1]
+        self.assertEqual(last["execution_mode"], "cascade")
+        self.assertEqual(last["citation"]["status"], "skipped")
+        self.assertIsNone(last["citation"]["verdict"])
+        self.assertIsNone(last["score"])
+        self.assertIsNone(last["agrees"])
+        self.assertEqual(last["total_tokens"], 13)
+        self.assertEqual(last["hybrid"]["score"], 1)
+        self.assertFalse(last["hybrid"]["citation_supported"])
+        self.assertTrue(last["hybrid"]["agrees"])
+        self.assertIn("4/4", output)
+        self.assertIn("3/4", output)
+
+    def test_cascade_failed_id_does_not_guarantee_one_point(self):
+        self.save_concurrent()
+        self.responses = lambda **kw: reply(
+            "fact_supported" if kw["messages"][0]["content"] == split.FACT else "citation_supported", False)
+        _, _, rows, _ = self.batch("--cascade", expected_calls=7)
+        self.assertEqual(rows[-1]["hybrid"]["score"], 0)
+        self.assertFalse(rows[-1]["hybrid"]["agrees"])
+
+    def test_cascade_does_not_score_a_failed_fact_call(self):
+        self.save_concurrent()
+        def respond(**kw):
+            if kw["messages"][0]["content"] == split.FACT:
+                raise APIConnectionError(request=httpx.Request("POST", "https://private.invalid"))
+            return reply("citation_supported", True)
+        self.responses = respond
+        code, _, rows, output = self.batch("--cascade", expected_calls=7)
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(rows[-1]["total_tokens"])
+        self.assertIsNone(rows[-1]["hybrid"]["score"])
+        self.assertEqual(rows[-1]["citation"]["status"], "skipped")
+        self.assertIn("0/4", output)
+
+    def test_cascade_rechecks_gate_before_charging(self):
+        self.save_concurrent()
+        self.rows[1]["mechanical_status"] = "failed"
+        self.save()
+        with patch.object(split, "load_client_config") as cfg, redirect_stderr(StringIO()):
+            with self.assertRaises(SystemExit):
+                split.main([str(self.report), "--cascade", "--run"])
+        cfg.assert_not_called()
