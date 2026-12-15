@@ -59,6 +59,15 @@ class ReportCitationTests(TestCase):
         self.assertEqual(result["automatic_status"], "not_required")
         self.assertEqual(result["task_status"], "pending")
 
+    def test_direct_has_no_required_sources_but_cannot_invent_one(self):
+        self.record["mode"] = "direct"
+        self.record["response"] = {"answer": "未提供资料。", "tool_results": []}
+        result = checker.check_citations(self.record)
+        self.assertEqual(result["automatic_status"], "not_required")
+        self.assertEqual(result["task_status"], "pending")
+        self.record["response"]["answer"] = "见 sac_navigation.txt#1"
+        self.assertEqual(checker.check_citations(self.record)["automatic_status"], "failed")
+
     def test_unknown_case_is_not_scored_as_q03(self):
         self.record["case_id"] = "OTHER"
         self.assertEqual(checker.check_citations(self.record)["automatic_status"], "unsupported")

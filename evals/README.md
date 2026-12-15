@@ -1,5 +1,7 @@
 # 最小 Agent 评测：先采集证据
 
+用 `python -m evals.compare_reports --include-direct --dry-run` 预览[三方案对照](report-comparison-guide.md#三方案对照)。同一批四题交错运行无资料直接回答、固定检索和动态 Agent。一轮 12 次任务，真实运行最多发出 24 次模型请求。
+
 两轮对照发现的“Q03事实正确但漏引用”已纳入[引用回归说明](citation-regression-guide.md)。可用`python -m evals.check_report_citations 原报告.jsonl`离线检查四道报告题的引用出现情况，不请求模型、不改原报告。passed 只表示 ID 检查通过。
 
 [大模型评判练习](judge-citations-guide.md)用四份模拟回答比较 ID 检查、事实一致性和引用支持性。运行 `python -m evals.judge_citations` 可预览输入。加 `--run` 后每例请求一次千问，可能计费。

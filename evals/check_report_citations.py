@@ -36,7 +36,12 @@ def check_citations(record, *, requirements=REQUIRED_IDS):
     }
     if record.get("case_id") not in requirements:
         return result
-    required = list(requirements[record["case_id"]])
+    if record.get("mode") == "direct":
+        # 仍检查回答中凭空出现的片段编号，不把合理的保留意见自动计为通过。
+        required = []
+        result["scope_note"] = "直接回答未提供报告，无必需引用。另行核实任务是否完成、有无猜测或虚构来源。"
+    else:
+        required = list(requirements[record["case_id"]])
     result["required_ids"] = required
     if record.get("run_status") != "completed" or not isinstance(answer, str) or not answer.strip():
         result.update(automatic_status="needs_evidence")

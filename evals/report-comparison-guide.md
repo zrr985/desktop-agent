@@ -1,4 +1,39 @@
-# 固定流程与Agent：统一采集八次任务
+# 报告问答方案对照
+
+## 三方案对照
+
+加 `--include-direct` 选择三方案协议 `report-comparison-three-way-v1`。默认保留原来的两方案入口。四题来自同一份开发题集 `report-comparison-v1.json`，参考信息留在评测端。无需启动 Uvicorn。
+
+| mode | 模型看到什么 | 一题最多请求 |
+| --- | --- | ---: |
+| direct | 一条固定系统指令和用户原问题。无工具、无报告、无历史 | 1 |
+| fixed_report | Python 先检索，再给模型问题与检索证据 | 1 |
+| agent | 首次提供问题和工具说明，模型选工具后由程序校验执行，结果回传 | 4 |
+
+先在 desktop-agent 目录预览。预览不加载密钥，不发请求，不写报告。
+
+```powershell
+..\.venv\Scripts\python.exe -X utf8 -m evals.compare_reports --include-direct --dry-run
+```
+
+真实运行会消耗模型额度。保持 Git 工作区干净，生成专用于本题集的条件清单，再使用本次路径启动。单轮共 12 次任务，若每题 Agent 请求两次则共 16 次模型请求，最多 24 次。总费用随实际用量变化。不自动重试，Ctrl+C 会停止后续任务。首次对照仅跑一轮。
+
+```powershell
+..\.venv\Scripts\python.exe -X utf8 -m evals.manifest --case-file .\evals\report-comparison-v1.json
+$manifest = (Read-Host '粘贴本次条件清单路径').Trim().Trim('"')
+..\.venv\Scripts\python.exe -X utf8 -m evals.compare_reports --include-direct --manifest $manifest
+```
+
+题与题之间轮换三种方案的起始位置。每轮每题各跑一次，各自新建客户端。以 `batch_id`、`repeat_index` 和 `case_id` 对齐，三方案用 `group_index` 标记同一组，原双方案继续用 `pair_index`。题集里的 `expected.comparison_protocol` 保留原题集标识，以记录顶层 `comparison_protocol` 区分本轮协议。失败记录和成功记录一样保留。每次输入、输出与使用量都保存在本地 JSONL 中。
+
+### 怎样核对三方案结果
+
+1. 先检查输入隔离。direct 的 `model_requests[0].input.messages` 应只有 system 和 user，用户消息与原问题完全一致。成功时 `response.tool_results` 和 `evidence_ids` 均为空列表。异常工具请求要报错，不能执行。
+2. 参考[四题标准](report-comparison-protocol.md)分别看事实、引用、任务完成以及有没有猜测。direct 的工具与必需引用记为不适用。若无法确定，记为信息不足，不把它算成已答出数值。即使碰巧猜对也要单独记录无依据的断言。Q05 区分“我没看到报告”与“查过的片段未提及型号”，直接回答没有证据确认报告缺项。
+3. 运行 `python -m evals.check_report_citations 原始报告.jsonl` 离线检查。direct 未引用时为 `not_required`，虚构可识别的编号仍会触发 `failed`。三组均需复核语义，`completed` 只表示函数返回了回答。
+4. 限于同批四题比较。模型可见证据、调用预算和消息形式存在差异，不将分数变化归因于单一模块。若需统计重复成功率，另建多轮批次。
+
+## 原有双方案对照
 
 目标是先在同一条件下取得可比较的证据，再按[预定判据](report-comparison-protocol.md)复核质量，最后比较开销。当前脚本仅采集，不把“完成请求”自动判成“回答正确”。此前固定流程Q01单题观察不计入这批。
 

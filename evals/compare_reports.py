@@ -1,4 +1,4 @@
-"""同一进程内配对采集固定报告流程与原Agent；不自动评分、不自动重试。"""
+"""同进程对照固定检索和动态 Agent，可选加入无资料直接回答。"""
 
 import argparse
 from copy import deepcopy
@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from openai import APIError, OpenAI
 
-from app.agent.loop import MAX_TOOL_BATCHES, ask_preview
+from app.agent.loop import MAX_TOOL_BATCHES, _request, ask_preview
 from app.agent.report_workflow import ask_report
 from app.core.config import MODEL_NAME, load_client_config
 from app.core import request_log
@@ -23,16 +23,47 @@ from evals.run_agent import read_trace, save_attempt
 ROOT = Path(__file__).resolve().parents[1]
 CASE_FILE = ROOT / "evals/report-comparison-v1.json"
 CASE_IDS = ("Q01", "Q03", "Q05", "D05")
-MODES = {"agent": ask_preview, "fixed_report": ask_report}
+DIRECT_SYSTEM_PROMPT = (
+    "你是实验报告问答助手。仅根据用户问题中提供的信息回答。"
+    "区分目标、最初登记和复核结果，保留原问题的时间与范围限定。"
+    "遵循用户的回答范围和格式要求。信息不足时说明无法确定以及缺少什么信息。"
+    "不要猜测数值或状态，不要虚构来源或声称已查阅报告。"
+)
 
 
-def make_schedule(cases, repeats=1):
+def ask_direct(client, question: str) -> tuple[str, list[dict]]:
+    """无资料基线。每次只传固定指令和原问题，不执行工具。"""
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("question 不能为空")
+    messages = [{"role": "system", "content": DIRECT_SYSTEM_PROMPT},
+                {"role": "user", "content": question}]
+    message = _request(client, messages, tool_choice=None, use_tools=False)
+    if getattr(message, "tool_calls", None):
+        raise ValueError("直接回答不允许工具调用")
+    if not isinstance(message.content, str) or not message.content.strip():
+        raise ValueError("模型没有生成直接回答")
+    return message.content, []
+
+
+MODES = {"direct": ask_direct, "fixed_report": ask_report, "agent": ask_preview}
+THREE_WAY = ("direct", "fixed_report", "agent")
+
+
+def call_limit(mode):
+    return MAX_TOOL_BATCHES + 1 if mode == "agent" else 1
+
+
+def make_schedule(cases, repeats=1, *, include_direct=False):
     if type(repeats) is not int or not 1 <= repeats <= 3:
         raise ValueError("重复轮数必须是1到3的整数")
     schedule = []
     for repeat in range(repeats):
         for index, case in enumerate(cases):
-            modes = ("fixed_report", "agent") if (index + repeat) % 2 == 0 else ("agent", "fixed_report")
+            if include_direct:
+                offset = (index + repeat) % len(THREE_WAY)
+                modes = THREE_WAY[offset:] + THREE_WAY[:offset]
+            else:
+                modes = ("fixed_report", "agent") if (index + repeat) % 2 == 0 else ("agent", "fixed_report")
             schedule.extend((case, mode) for mode in modes)
     return schedule
 
@@ -103,7 +134,7 @@ def collect_comparison_attempt(case, mode, config, *, client_factory=OpenAI, log
         "response": None, "model_requests": [], "review_status": "pending",
         "model_config": {"requested_model": MODEL_NAME, "timeout": config["timeout"],
                          "max_retries": config["max_retries"],
-                         "max_model_calls": MAX_TOOL_BATCHES + 1 if mode == "agent" else 1},
+                         "max_model_calls": call_limit(mode)},
         "timing_scope": "fresh_client_setup_through_cleanup; excludes_batch_preflight_and_report_save",
         "scope_note": "直接调用应用函数，未测试HTTP层；语义和引用仍待复核。输入和回答仅保存在本地报告。",
     }
@@ -141,8 +172,10 @@ def collect_comparison_attempt(case, mode, config, *, client_factory=OpenAI, log
         and type(row["usage"].get("total_tokens")) is int and row["usage"]["total_tokens"] >= 0
         for row in exchanges)
     record["total_tokens"] = sum(row["usage"]["total_tokens"] for row in exchanges) if known_usage else None
-    record["observed_results"] = (record["response"]["tool_results"] if record["response"] is not None
-                                   else results_in_inputs(exchanges))
+    if record["response"] is not None:
+        record["observed_results"] = record["response"]["tool_results"]
+    else:
+        record["observed_results"] = [] if mode == "direct" else results_in_inputs(exchanges)
     record["result_capture_scope"] = "returned_results" if record["response"] is not None else "model_input_snapshots_only"
     record["evidence_ids"] = list(dict.fromkeys(
         row["chunk_id"] for result in record["observed_results"] if isinstance(result, dict)
@@ -170,13 +203,20 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case-file", type=Path, default=CASE_FILE)
     parser.add_argument("--manifest", type=Path, help="真实运行必须关联本题集的新条件清单")
+    parser.add_argument("--include-direct", action="store_true",
+                        help="加入无资料、无工具直接回答，每题轮换三种方案的顺序")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1,
-                        help="预先指定重复轮数，默认1；相邻轮对调每题的方案先后顺序")
+                        help="预先指定重复轮数，默认1，双方案轮间对调，三方案轮间轮换")
     parser.add_argument("--dry-run", action="store_true", help="只列出运行安排；不读密钥、不请求模型、不写报告")
     args = parser.parse_args(argv)
     try:
         cases, digest = load_cases(args.case_file)
-        schedule = make_schedule(cases, repeats=args.repeats)
+        schedule = make_schedule(cases, repeats=args.repeats, include_direct=args.include_direct)
+        group_size = len(THREE_WAY) if args.include_direct else 2
+        total = len(schedule)
+        budget = sum(call_limit(mode) for _, mode in schedule)
+        print(f"{len(cases)}题 × {group_size}种方案 × {args.repeats}轮，共 {total} 次任务，"
+              f"最多 {budget} 次模型请求。真实运行可能计费，不自动重试。")
         if args.dry_run:
             for index, (case, mode) in enumerate(schedule, 1):
                 print(f'{index}. {case["id"]} | {mode} | {case["body"]["question"]}')
@@ -200,23 +240,26 @@ def main(argv=None):
     output = ROOT / "reports" / f"report-comparison-dev-{stamp}-{batch_id[:8]}.jsonl"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.touch(exist_ok=False)
-    total = len(schedule)
-    print(f"将运行4题×2种方案×{args.repeats}轮，共{total}次任务；会请求真实模型，可能计费。不自动重试。")
-    print("两种方案均直接调用应用函数，无需启动Uvicorn；此处不测HTTP接口。")
+    print("直接调用应用函数，无需启动 Uvicorn，本批不测 HTTP 接口。")
     print("条件清单：", conditions["manifest_id"])
     print("本地报告：", output)
     for index, (case, mode) in enumerate(schedule, 1):
         record = collect_comparison_attempt(case, mode, config)
-        record.update(batch_id=batch_id, order_index=index, pair_index=(index + 1) // 2,
-                      repeat_index=(index - 1) // (len(cases) * 2) + 1, repeat_count=args.repeats,
-                      schedule_version="alternating-rounds-v1",
-                      comparison_protocol="report-comparison-v1", condition_manifest=conditions,
+        group = (index - 1) // group_size
+        record["group_index" if args.include_direct else "pair_index"] = group + 1
+        record.update(batch_id=batch_id, order_index=index,
+                      repeat_index=group // len(cases) + 1, repeat_count=args.repeats,
+                      schedule_version="rotating-three-v1" if args.include_direct else "alternating-rounds-v1",
+                      comparison_protocol="report-comparison-three-way-v1" if args.include_direct else "report-comparison-v1",
+                      condition_manifest=conditions,
                       case_file=str(args.case_file.resolve()), case_file_sha256=digest)
         save_attempt(output, record)
         print(f'{index}/{total} | 第{record["repeat_index"]}轮 | {case["id"]} | {mode} | {record["run_status"]} | '
               f'{record["model_call_count"]}次模型请求 | Token={record["total_tokens"]} | {record["elapsed_seconds"]}秒')
         if record["response"] is not None:
             print("回答：", record["response"]["answer"])
+        if args.include_direct:
+            print("证据片段：", record["evidence_ids"] if mode != "direct" else "不适用（未检索）")
         if record["error_type"]:
             print("错误：", record["error_type"])
         print("请求ID：", record["request_id"])

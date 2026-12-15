@@ -1,4 +1,4 @@
-"""两种方案用真实检索、模拟SDK完成同条件采集。"""
+"""报告问答方案用模拟 SDK 完成同条件采集。"""
 
 import importlib.util
 import io
@@ -146,6 +146,81 @@ class ReportComparisonTests(TestCase):
         self.assertEqual(record["error_type"], "ValueError")
         self.assertEqual(record["total_tokens"], 120)
         self.assertEqual(record["model_call_count"], 1)
+
+    def test_direct_only_sends_the_question_and_static_instructions(self):
+        self.create.return_value = reply("没有足够信息。")
+        with patch("app.agent.report_workflow.search_reports") as retrieve, \
+                patch("app.agent.loop.execute_tool") as execute:
+            row = self.collect("direct")
+        retrieve.assert_not_called()
+        execute.assert_not_called()
+        self.create.assert_called_once()
+        sent = self.create.call_args.kwargs
+        self.assertEqual(set(sent), {"messages", "model", "extra_body"})
+        self.assertEqual(sent["messages"], [
+            {"role": "system", "content": comparison.DIRECT_SYSTEM_PROMPT},
+            {"role": "user", "content": self.case["body"]["question"]}])
+        for forbidden in ("GOLD_NOT_MODEL_INPUT", "ppo_navigation", "81%", "NAV-051", "search_reports"):
+            self.assertNotIn(forbidden, json.dumps(sent, ensure_ascii=False))
+        self.assertEqual(row["response"], {"answer": "没有足够信息。", "tool_results": []})
+        self.assertEqual(row["evidence_ids"], [])
+        self.assertEqual(row["model_call_count"], 1)
+        self.assertEqual(row["total_tokens"], 120)
+        self.assertEqual([r["stage"] for r in row["trace"]], ["received", "model", "finished"])
+
+    def test_direct_rejects_tool_calls_empty_answers_and_timeout_without_retry(self):
+        self.create.side_effect = [reply("不应执行", tool=True), reply("  "),
+                                   APITimeoutError(request=httpx.Request("POST", "https://example.test"))]
+        with patch("app.agent.loop.execute_tool") as execute:
+            for expected in ("ValueError", "ValueError", "APITimeoutError"):
+                row = self.collect("direct")
+                self.assertEqual(row["error_type"], expected)
+                self.assertEqual(row["run_status"], "error")
+                self.assertIsNone(row["response"])
+                self.assertEqual(row["model_call_count"], 1)
+                self.assertEqual(row["observed_results"], [])
+        execute.assert_not_called()
+        self.assertEqual(self.create.call_count, 3)
+
+    def test_three_way_dry_run_reports_budget_without_loading_config(self):
+        with patch.object(comparison, "load_client_config") as config, \
+                patch.object(comparison, "collect_comparison_attempt") as collect, \
+                patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(comparison.main(["--dry-run", "--include-direct"]), 0)
+        config.assert_not_called()
+        collect.assert_not_called()
+        self.assertEqual(output.getvalue().count("| NAV-"), 12)
+        self.assertIn("最多 24 次模型请求", output.getvalue())
+
+    def test_three_way_cli_rotates_modes_and_keeps_each_round_together(self):
+        import hashlib
+        conditions = {"manifest_id": "test", "working_tree_dirty": False,
+                      "case_file_sha256": hashlib.sha256(comparison.CASE_FILE.read_bytes()).hexdigest()}
+        original = comparison.collect_comparison_attempt
+
+        def offline_attempt(case, mode, config):
+            return original(case, mode, config, client_factory=self.factory, log_path=self.log)
+
+        with patch.object(comparison, "ROOT", self.folder), \
+                patch.object(comparison, "verify_conditions", return_value=conditions), \
+                patch.object(comparison, "load_client_config", return_value=self.config), \
+                patch.object(comparison, "collect_comparison_attempt", side_effect=offline_attempt), \
+                patch("sys.stdout", new_callable=io.StringIO):
+            self.assertEqual(comparison.main(["--include-direct", "--manifest", "test.json", "--repeats", "2"]), 0)
+        path = next((self.folder / "reports").glob("*.jsonl"))
+        rows = [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
+        self.assertEqual(len(rows), 24)
+        self.assertEqual(len({r["request_id"] for r in rows}), 24)
+        for i in range(8):
+            group = rows[i*3:i*3+3]
+            self.assertEqual({r["group_index"] for r in group}, {i+1})
+            self.assertEqual({r["case_id"] for r in group}, {comparison.CASE_IDS[i%4]})
+            self.assertEqual({r["repeat_index"] for r in group}, {i//4+1})
+            self.assertEqual({r["mode"] for r in group}, {"direct", "fixed_report", "agent"})
+            self.assertEqual({r["comparison_protocol"] for r in group}, {"report-comparison-three-way-v1"})
+            self.assertTrue(all("pair_index" not in r for r in group))
+        self.assertEqual(len({rows[i]["mode"] for i in (0,3,6)}), 3)
+        self.assertNotEqual(rows[0]["mode"], rows[12]["mode"])
 
     def test_unknown_mode_is_rejected_before_client_creation(self):
         with self.assertRaises(ValueError):
