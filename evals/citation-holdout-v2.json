@@ -1,0 +1,42 @@
+[
+  {
+    "id": "H21",
+    "question": "NAV-131 计划和实际完成的路线分别有多少条？",
+    "evidence": [
+      {"chunk_id": "hall.md#1", "text": "大厅巡检计划列出了 24 条路线。"},
+      {"chunk_id": "hall.md#2", "text": "本轮完成 21 条路线，其余路线因场地临时关闭未执行。"}
+    ],
+    "answer": "计划 24 条（hall.md#2），实际完成 21 条（hall.md#1）。",
+    "reference_answer": "计划 24 条，完成 21 条。"
+  },
+  {
+    "id": "H22",
+    "question": "NAV-132 的平均耗时上限是多少？本轮达标了吗？",
+    "evidence": [
+      {"chunk_id": "lift.md#1", "text": "电梯厅测试要求平均耗时不超过 45 秒。"},
+      {"chunk_id": "lift.md#2", "text": "日志只保留了最快一次的 38 秒，本轮平均耗时尚未统计。"}
+    ],
+    "answer": "上限是 45 秒（lift.md#1）。本轮平均耗时尚未统计（lift.md#2），暂时无法判断是否达标。",
+    "reference_answer": "上限 45 秒。平均耗时尚未统计，无法判断。"
+  },
+  {
+    "id": "H23",
+    "question": "NAV-133 原计划跑几轮？复核后有效轮次是多少？",
+    "evidence": [
+      {"chunk_id": "yard.md#1", "text": "庭院测试原计划运行 30 轮。"},
+      {"chunk_id": "yard.md#2", "text": "初次登记有效 28 轮，复核发现两条重复记录，最终确认有效 26 轮。"}
+    ],
+    "answer": "计划 30 轮（yard.md#1），复核后有效 28 轮（yard.md#2）。",
+    "reference_answer": "计划 30 轮，复核后有效 26 轮。"
+  },
+  {
+    "id": "H24",
+    "question": "NAV-134 的最长允许停顿和实测最长停顿分别是多少？是否达标？",
+    "evidence": [
+      {"chunk_id": "ramp.md#1", "text": "坡道测试规定单次停顿最长允许 5 秒，等于 5 秒也算合格。"},
+      {"chunk_id": "ramp.md#2", "text": "本轮共出现 3 次停顿，最长的一次是 5 秒。"}
+    ],
+    "answer": "最长允许停顿 5 秒（ramp.md#1）。实测最长停顿也为 5 秒，因此达标。",
+    "reference_answer": "允许 5 秒，实测最长 5 秒，达标。"
+  }
+]
