@@ -8,12 +8,14 @@ from openai import APIError, OpenAI
 from starlette.concurrency import run_in_threadpool
 
 from app.agent.loop import ask_preview
+from app.api.evaluations import router as evaluation_router
 from app.api.schemas import AskRequest
 from app.core.config import load_client_config
 from app.core.request_log import current_request_id, save_request_log
 from app.tools.preview import preview_demo
 
 app = FastAPI()
+app.include_router(evaluation_router)
 HOME_PAGE = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 
 

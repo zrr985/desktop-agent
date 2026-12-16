@@ -53,10 +53,15 @@
     [hidden] { display: none !important; }
     @media (max-width: 480px) { .config-row { align-items: stretch; flex-direction: column; } main { padding-top: 30px; } }
   </style>
+  <link rel="stylesheet" href="/evaluations.css">
+  <script defer src="/evaluations.js"></script>
 </head>
 <body>
-  <header><div class="bar"><span aria-hidden="true" class="mark"></span>桌面资料助手</div></header>
+  <header><div class="bar"><span aria-hidden="true" class="mark"></span><span class="brand">桌面资料助手</span>
+      <nav aria-label="主导航"><a href="#ask" aria-current="page">智能问答</a><a href="#evaluate">评测中心</a><a href="#reports">评测报告</a></nav>
+    </div></header>
   <main>
+    <div id="chat-view">
     <h1>向资料提问</h1>
     <p class="intro">查询样例文档、目录预览和实验报告。报告回答可以展开原文核对。</p>
     <p class="scope">固定样例 · 只读查询 · 每次提问独立处理</p>
@@ -95,6 +100,67 @@ DASHSCOPE_BASE_URL=与你的账号地域对应的 OpenAI 兼容接口地址</pre
       <div id="tool-data" class="tools"></div>
       <div id="sources"></div>
     </section>
+    </div>
+    <section id="evaluate" class="eval" hidden>
+      <h1>评测中心</h1>
+      <p class="intro">选择要验证的能力，运行一批题目，再核对每条结果。</p>
+      <div id="active-eval" class="notice" role="status" hidden></div>
+      <div class="workbench">
+        <section class="panel choose">
+          <h2>选择题集</h2>
+          <div id="suite-list"></div>
+        </section>
+        <section class="panel configure">
+          <div class="line"><h2>运行方案</h2><span class="tag" id="charge"></span></div>
+          <div id="mode-list"></div>
+          <p class="hint" id="suite-note"></p>
+          <div class="line divider"><h2 id="qty">选择题目</h2><button class="link-btn" id="toggle-all">全选</button></div>
+          <div id="question-list"></div>
+          <div class="line divider">
+            <div class="hint" id="budget"></div>
+            <button type="button" class="primary" id="run-eval" disabled>开始评测</button>
+          </div>
+        </section>
+      </div>
+      <h2 class="section-title">最近的评测</h2>
+      <div class="panel" id="recent"></div>
+    </section>
+    <section id="reports" class="eval" hidden>
+      <div class="line"><h1>评测报告</h1><a class="primary" href="#evaluate">新建评测</a></div>
+      <div class="line picker"><select id="report-select" aria-label="历史报告"></select><button class="secondary" id="reload-eval">刷新</button></div>
+      <div id="report-empty" class="panel" hidden>还没有报告。可以从评测中心的「检索回归」开始，无需模型。</div>
+      <div id="report-content" hidden>
+        <div class="line"><div id="run-state" role="status"></div><button id="stop-eval" class="secondary" hidden>停止后续题目</button></div>
+        <progress id="eval-progress" hidden></progress>
+        <div id="metrics"></div>
+        <div class="hint" id="metrics-note"></div>
+        <section class="panel comparison" hidden id="comparison">
+          <div class="line"><h2>方案对比</h2><select id="chart-select" aria-label="对比指标">
+            <option value="tokens">总 Token</option><option value="calls">模型请求</option>
+            <option value="p50">P50 耗时（秒）</option><option value="p95">P95 耗时（秒）</option>
+            <option value="rate">任务成功率</option>
+          </select></div>
+          <div id="bars"></div>
+        </section>
+        <div class="line section-title"><h2>逐题结果</h2>
+          <select aria-label="筛选结果" id="result-filter">
+            <option value="all">全部状态</option><option value="failed">未通过</option>
+            <option value="pending">待复核</option><option value="passed">通过</option>
+            <option value="error">运行异常</option>
+          </select>
+        </div>
+        <div class="panel" id="case-list"></div>
+        <p id="file-name" class="hint"></p>
+      </div>
+    </section>
+    <div id="eval-warning" role="alert" hidden></div>
+    <dialog class="eval" id="case-detail" aria-labelledby="detail-title"></dialog>
+    <dialog class="eval" id="cost-confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">确认使用千问</h2>
+      <p id="cost-message"></p>
+      <p class="hint">将题目和相关样例资料发送给百炼，可能产生费用。不会自动重试。停止时，当前题目会继续完成。</p>
+      <div class="line"><button class="secondary" id="cancel-cost">取消</button><button class="primary" id="confirm-cost">确认运行</button></div>
+    </dialog>
   </main>
   <script>
     const form = document.querySelector('#ask');
