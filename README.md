@@ -1,12 +1,27 @@
 # Desktop Agent · 桌面资料助手
 
-用中文查询文档、预览目录和阅读实验报告，回答可以展开原文核对。
+在本机网页上用中文查询文档大小、预览目录分类、核对实验报告。应用只读取项目自带的样例，预览不会移动或删除文件。在线提问时，千问可以选择三个本地工具，回答下方可展开检索到的原文。
 
-在本机网页里查看样例目录的整理情况、查询文档信息或向实验报告提问。Python 工具读取样例资料，千问根据工具结果组织回答，FastAPI 提供网页和 HTTP 接口。
+**Windows · Python 3.11+ · FastAPI · 千问 · 可选 LangGraph**
 
-当前版本 **v0.2.0**：完善首次配置、离线预览和问答反馈，详见 [版本说明](docs/releases/v0.2.0.md)。
+[首次安装](#运行环境) · [配置模型](#模型配置) · [离线测试](#离线测试) · [评测结果与复现](docs/evaluation-summary.md) · [v0.2.0 版本说明](docs/releases/v0.2.0.md)
 
-评测学习代码与检索修复另保存为 [开发评测基线](docs/eval-baseline.md)，使用标签 `eval-baseline-2026-12-11` 定位；这不改变产品版本号，也不代表正式全量评测完成。
+## 先试离线预览
+
+在带有 Tkinter 的 Windows Python 环境中打开 PowerShell。已下载项目时，直接进入项目根目录，从创建虚拟环境开始。
+
+```powershell
+git clone https://github.com/zrr985/desktop-agent.git
+Set-Location .\desktop-agent
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\启动桌面资料助手.cmd
+```
+
+浏览器打开后点击 **查看样例目录预览（无需模型）**。默认样例应显示可整理 4 项、冲突 1 项、跳过 3 项。以后双击根目录的 **启动桌面资料助手.cmd** 即可再次打开。退出时关闭启动器窗口。
+
+在线提问需要自己的百炼 API Key 和对应地域的完整 Base URL。按[模型配置](#模型配置)填写本地 `.env` 后点击“重新检查”。发送问题时模型服务可能计费。
 
 ![v0.2 首页及实际离线预览，未请求模型](docs/assets/home-v0.2.png)
 
@@ -24,21 +39,27 @@
 | 请查 DOC-001 的大小。 | 文档工具从样例文件读取字节数，默认样例为 19 字节 |
 | NAV-048 使用的激光雷达是什么型号？ | 现有资料没有型号，回答说明资料未提供 |
 
-基础运行与完整测试已在 Windows、Python 3.13.9 上验证。当前 148 项离线测试通过，含 35 项评判器与混合评分测试。此前用真实 Edge 浏览器通过 8 组界面检查（在线问答使用模拟响应）。首版验收题集包含 30 条任务，另有 3 条新表达开发题。部分真实问答已实测，30 条首版题集的全量真实模型评测仍待后续完成。界面检查和离线测试不代表真实模型任务成功率。
+## Agent 与评测
 
-评测学习新增[固定报告流程CLI](evals/report-workflow-guide.md)：程序先检索报告，再请求模型生成一次。与原Agent的[统一配对采集](evals/report-comparison-guide.md)已实现，支持只预览运行安排、绑定新条件清单和保存两边实际输入；后续按[两轮重复计划](evals/report-comparison-repeat-plan.md)观察波动，真实结果需单独复核，不能用离线测试代替。
+```text
+网页 POST /ask → FastAPI 校验问题 → 千问根据问题和工具说明决定下一步
+  ├─ 信息不足 → 追问，例如要求提供文档 ID
+  └─ 需要工具 → Python 校验参数并执行
+       ├─ preview_demo             样例目录统计
+       ├─ get_demo_document_info   文档元数据
+       └─ search_reports           检索实验报告
+     → 回传工具结果 → 千问继续决策或生成回答 → 网页显示回答和候选原文
+```
 
-[引用回归检查](evals/citation-regression-guide.md)可离线识别缺少的片段 ID。想了解为什么 ID 正确的回答也可能答错，可以运行 `python -m evals.judge_citations CIT04` 免费预览[大模型评判练习](evals/judge-citations-guide.md)。加 `--run` 才请求千问，可能计费。
+**想了解什么时候值得用 Agent？** 在四道报告开发题上，固定检索和动态 Agent 都完成了四题，分别使用 1482 和 6505 Token。该结果只适用于本批单轮实验。参见[三方案对照、评分器实验与局限](docs/evaluation-summary.md)。
 
-已有原始评判报告时，运行 `python -m evals.hybrid_citations 原报告.jsonl` 即可离线对比模型原分和混合分。新评判会同时记录这两项，不增加模型请求。
-
-用 `python -m evals.judge_citations --holdout` 预览[四份新回答](evals/judge-citations-guide.md#留出集验证)，观察“两个来源都写了，位置却写反了”为什么能通过 ID 检查。
-
-有原始四题 ABCD 留出集报告后，可以[把事实和引用分开评判](evals/judge-citations-guide.md#事实与引用分开评判)。预览不联网，加 `--run` 后每份回答发两次独立请求，可能计费。
-
-已有顺序拆分报告时，可以[比较顺序与并发耗时](evals/judge-citations-guide.md#比较顺序与并发耗时)。`--concurrent` 允许同一题的两个请求重叠，四题仍按顺序执行。
-
-已有并发报告时，可用[级联评判](evals/judge-citations-guide.md#级联评判)预览哪些引用请求可以跳过。本地规则确认缺少必需引用时，只请求事实判断。
+| 想试什么 | 从哪里开始 |
+| --- | --- |
+| 不调用模型，查看测试题和运行顺序 | [三方案预览](evals/report-comparison-guide.md#三方案对照) |
+| 查找工具调用、检索、引用的失败原因 | [早期评测报告](docs/agent-evaluation-stage-1.md) · [开发评测基线](docs/eval-baseline.md) |
+| 比较直接回答、固定检索和模型选工具 | [固定流程](evals/report-workflow-guide.md) · [配对运行](evals/report-comparison-guide.md) · [重复实验](evals/report-comparison-repeat-plan.md) |
+| 检查引用是否存在、是否支持相应说法 | [引用回归](evals/citation-regression-guide.md) · [联合、拆分、并发与级联评判](evals/judge-citations-guide.md) |
+| 先独立标注，再对照模型裁判 | [盲标与评测入口](evals/README.md) |
 
 ## 运行中遇到问题
 
@@ -61,7 +82,7 @@
 
 ## 双击打开提问页面（Windows）
 
-首次按下方“运行环境”安装依赖，并按“模型配置”在项目根目录填写 `.env`。程序也支持进程环境变量，且其优先级高于 `.env`。只在某个 PowerShell 窗口设置的变量由该窗口启动的进程继承。
+完成首次安装后即可离线预览。在线问答可按“模型配置”在项目根目录填写 `.env`。程序也支持进程环境变量，且其优先级高于 `.env`。只在某个 PowerShell 窗口设置的变量由该窗口启动的进程继承。
 
 1. 双击项目根目录的 **启动桌面资料助手.cmd**。启动器优先使用项目内的 `.venv`，其次使用父目录的 `.venv`。
 2. 本机服务准备好后，默认浏览器会打开 [提问页面](http://127.0.0.1:8014/)。点“填入实验报告示例”，再点“发送问题”。样例问的是 NAV-048 最初登记的实际成功率，预期为 **78%**，可以展开 `ppo_navigation.md#2` 核对原文。
@@ -91,7 +112,7 @@ desktop-agent/
 │   └── launcher.py       # Windows 本机服务启动器
 ├── frontend/             # 提问与证据展示页面
 ├── tests/                # 离线测试
-├── evals/                # 首版验收题集
+├── evals/                # 题集、采集、方案比较与引用评判
 ├── docs/                 # 首版范围、评测与实验记录
 ├── data/
 │   ├── demo/             # 合成文件样例
@@ -112,7 +133,7 @@ desktop-agent/
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "openai==3.46.0" "python-dotenv==1.2.4" "fastapi==0.162.2" "uvicorn==0.54.0"
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 ```
 
@@ -241,17 +262,25 @@ curl.exe -i http://127.0.0.1:8000/preview
 
 ## 离线测试
 
-已有开发批次、重复观察、改述失败与修复回归，见[阶段评测报告](docs/agent-evaluation-stage-1.md)。报告分别列出各批成绩及局限，不将混合版本和重复任务合成“总体成功率”。
-
-之后的小规模留出检查见[holdout-v1 的预先标准](evals/holdout-v1-protocol.md)：三个新输入，沿用固定样例资料，先保存题目与条件再由操作者运行；还没有据此形成成绩。
-
-开发阶段的真实任务证据采集见 [最小评测运行器](evals/README.md)。保持本机服务运行后，可用 `..\.venv\Scripts\python.exe -m evals.run_agent P02` 运行一题，保存原始响应、工具结果和关联日志；这会请求真实模型，结果仍需人工复核，脚本不自动评分。
+在项目根目录运行以下命令，测试依赖包含基础运行环境、HTTP 测试客户端和 LangGraph。自动化测试使用模拟模型响应或本地数据，无需配置模型 Key。
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -X utf8 -m evals.compare_reports --include-direct --dry-run
 ```
 
-测试覆盖文件预览、工具调用、HTTP 接口、检索规则和图路由。模型回复使用模拟对象验证。仅安装基础依赖时图路由测试会显示 `skipped`；安装上节的 LangGraph 后再运行即可覆盖这些测试。
+本次 Windows、Python 3.13.9 环境验证通过 157 项测试。最后一条只预览 4 道题的 12 次任务安排。首版验收题集有 30 条任务，未进行全量在线验收。运行指南中使用 `..\.venv` 的示例适用于父目录已有环境的情况，本页安装方式使用 `.\.venv`。
+
+### 可选的练习模块
+
+网页和默认预览使用内置样例。要单独体验 PDF 读取，在基础环境中执行以下命令。LangChain、MCP 和 SQLite 检查点练习的附加依赖见 [pyproject.toml](pyproject.toml)。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install "pypdf==7.2.0"
+.\.venv\Scripts\python.exe -X utf8 -m app.rag.read_samples --include-pdf --bm25
+```
 
 ### 可选：浏览器检查（开发者）
 
@@ -299,4 +328,4 @@ Select-String -LiteralPath .\client_requests.jsonl -SimpleMatch $rid |
 
 当前是本机单用户、固定样例、只读的学习应用。每次网页提问独立处理，没有接入聊天历史或跨请求记忆。不支持个人文件上传、实际移动/删除、OCR、完整 Markdown/数学公式渲染或流式回答。展示的候选片段不等于每个片段都被最终答案采用，引用与事实仍需核对。
 
-后续单独学习与验证：正式 Agent 评测、会话与检查点接入、Linux 环境复现、流式输出。v0.2 的体验完善不代表这些主题已经完成，也不代表全部 W13/W14 验收已通过。
+本阶段保留 v0.2.0 应用和配套评测代码。会话、检查点与 MCP 以练习模块提供。未验证 Linux 桌面启动、生产并发容量或真实用户环境下的任务成功率。请勿提交个人资料、密钥、请求日志或本地评测报告。

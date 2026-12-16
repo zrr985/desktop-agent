@@ -24,3 +24,8 @@ langchain = [
 mcp = [
     "mcp==1.30.0",
 ]
+test = [
+    "httpx==0.28.1",
+    "httpx2==2.16.0",
+]
+pdf = ["pypdf==7.2.0"]
