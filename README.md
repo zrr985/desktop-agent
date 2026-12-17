@@ -87,6 +87,8 @@ python -m venv .venv
 
 ## 运行中遇到问题
 
+多道题连续出现 `APITimeoutError` 时，先看 `client_requests.jsonl` 中同一个请求 ID 的模型与工具记录。若当前网络允许直连百炼，可以在原启动器点“退出助手”，改用 **直连启动桌面资料助手.cmd**（或 `python -m app.launcher --direct`），看到“模型直连”后单独复测一题。该入口仅在助手进程内把启动时已配置的模型主机加入 `NO_PROXY`，保留原来的超时、重试及 TLS 设置。不会改系统代理、密钥或旧报告。若网络必须走代理，退出后再用默认入口。模型超时且没有 Token 数据时，用量未知。
+
 欢迎提交 [Issue](https://github.com/zrr985/desktop-agent/issues)，说明操作步骤、预期结果和实际结果。接口响应中的请求 ID 可帮助定位日志。排查时分享错误信息与相关片段即可，API Key 应保留在自己的配置中。
 
 ## 当前功能
@@ -295,7 +297,7 @@ curl.exe -i http://127.0.0.1:8000/preview
 .\.venv\Scripts\python.exe -X utf8 -m evals.compare_reports --include-direct --dry-run
 ```
 
-本次 Windows、Python 3.13.9 环境验证通过 167 项测试。最后一条只预览 4 道题的 12 次任务安排。首版验收题集有 30 条任务，未进行全量在线验收。运行指南中使用 `..\.venv` 的示例适用于父目录已有环境的情况，本页安装方式使用 `.\.venv`。
+本次 Windows、Python 3.13.9 环境验证通过 169 项测试。最后一条只预览 4 道题的 12 次任务安排。首版验收题集有 30 条任务，未进行全量在线验收。运行指南中使用 `..\.venv` 的示例适用于父目录已有环境的情况，本页安装方式使用 `.\.venv`。
 
 ### 可选的练习模块
 
