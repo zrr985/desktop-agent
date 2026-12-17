@@ -41,6 +41,10 @@ python -m venv .venv
 
 ## 网页评测中心
 
+[从第一次问答到网页评测的完整实战记录](docs/publishing/csdn-article.md) · [查看三方案对比图](docs/assets/evaluation-comparison.png)
+
+![网页评测中心的选题和运行方案](docs/assets/evaluation-center.png)
+
 双击启动器后，从顶部 **评测中心** 选择题集和题目。更新代码后如果还在旧页面，先点启动器的“退出助手”，重新双击启动，再按 Ctrl + F5 刷新。使用默认启动器时可以直达[评测中心](http://127.0.0.1:8014/#evaluate)或[评测报告](http://127.0.0.1:8014/#reports)。
 
 第一次可以选择 **检索回归 → 开始评测**。这四题会实际调用本地检索，零模型请求。点开 D05，对照 `nav_071_report.md#1` 中的目标成功率 88% 和 `#2` 中的实际成功率 90%。找齐两个片段才算这一题检索通过。离线结果无法说明模型是否能引用正确、答对问题。
@@ -281,6 +285,11 @@ curl.exe -i http://127.0.0.1:8000/preview
 | `GET /health` | `200 OK`，响应体为 `{"status":"ok"}` |
 | `GET /model-status` | `200 OK`，返回 `configured` 布尔值和 `message`；不请求模型、不返回密钥。缺配置时 `configured=false`，HTTP 查询仍然成功 |
 | `GET /preview` | `200 OK`，返回样例目录的预览统计 |
+| `GET /api/evals` | 查看题集、方案、进行中的任务和本机报告列表 |
+| `POST /api/evals` | 提交选题和方案，在线任务需要明确确认，返回批次 ID |
+| `GET /api/evals/{id}` | 查看进度、逐题详情和统计结果 |
+| `POST /api/evals/{id}/stop` | 当前任务结束后停止后续任务 |
+| `POST /api/evals/{id}/review` | 保存某条记录的人工判断 |
 
 数据流为 curl 发请求 → Uvicorn 接收 → FastAPI 匹配路由 → Python 函数返回字典 → FastAPI 生成 JSON 响应。
 
